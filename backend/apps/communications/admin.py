@@ -59,9 +59,15 @@ class SuppressionEntryAdmin(admin.ModelAdmin):
     list_filter = ('channel', 'reason')
     search_fields = ('recipient_value', 'notes')
 
-from .models import InboundMessage, RawWebhookPayload
+from .models import Broadcast, InboundMessage, RawWebhookPayload
 
 
+@admin.register(Broadcast)
+class BroadcastAdmin(admin.ModelAdmin):
+    list_display = ('name', 'template', 'status', 'scheduled_at', 'created_at')
+    list_filter = ('status', 'template__channel')
+    search_fields = ('name',)
+    readonly_fields = ('preview_count', 'preview_cost_paise', 'sent_count', 'failed_count', 'created_by')
 @admin.register(RawWebhookPayload)
 class RawWebhookPayloadAdmin(admin.ModelAdmin):
     list_display = ('provider', 'created_at')

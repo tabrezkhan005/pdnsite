@@ -135,3 +135,11 @@ def send_message_task(self, message_id: int):
         msg.error_detail = str(e)
         msg.save(update_fields=['status', 'error_detail'])
         MessageEvent.objects.create(message=msg, status=Message.Status.FAILED, provider_timestamp=timezone.now())
+
+@shared_task(bind=True, max_retries=3)
+def execute_broadcast_fanout_task(self, broadcast_id):
+    """
+    Celery task to fan out a broadcast to its audience.
+    """
+    from apps.communications.services_broadcast import execute_broadcast_fanout
+    execute_broadcast_fanout(broadcast_id)

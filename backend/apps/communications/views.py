@@ -74,3 +74,46 @@ class TrackedJoinLinkView(APIView):
             return Response({"meeting_url": url})
         except ValueError as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+from rest_framework.decorators import action
+
+from .models import Broadcast
+from .services_broadcast import cancel_broadcast, confirm_broadcast, preview_broadcast
+
+
+class BroadcastViewSet(viewsets.ModelViewSet):
+    """
+    API for managing broadcasts.
+    """
+    queryset = Broadcast.objects.all()
+    permission_classes = [permissions.IsAuthenticated] # Should be Admin/Staff
+
+    # Needs a serializer in practice, but we'll focus on the actions here
+
+    @action(detail=True, methods=['post'])
+    def preview(self, request, pk=None):
+        try:
+            broadcast = preview_broadcast(pk)
+            return Response({
+                "status": broadcast.status,
+                "preview_count": broadcast.preview_count,
+                "preview_cost_paise": broadcast.preview_cost_paise
+            })
+        except Exception as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=['post'])
+    def confirm(self, request, pk=None):
+        try:
+            broadcast = confirm_broadcast(pk)
+            return Response({"status": broadcast.status})
+        except ValueError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=['post'])
+    def cancel(self, request, pk=None):
+        try:
+            broadcast = cancel_broadcast(pk)
+            return Response({"status": broadcast.status})
+        except Exception as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)

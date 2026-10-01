@@ -100,6 +100,31 @@ class NotificationPreference(TimeStampedModel):
     def __str__(self):
         return f"Prefs for {self.guardian.user.phone}"
 
+class Broadcast(TimeStampedModel):
+    class Status(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        PREVIEWING = "PREVIEWING", "Previewing"
+        PREVIEWED = "PREVIEWED", "Previewed"
+        SENDING = "SENDING", "Sending"
+        COMPLETED = "COMPLETED", "Completed"
+        CANCELLED = "CANCELLED", "Cancelled"
+
+    name = models.CharField(max_length=255)
+    template = models.ForeignKey(MessageTemplate, on_delete=models.PROTECT)
+    audience_filter = models.JSONField(default=dict, blank=True, help_text="Filter criteria for audience")
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.DRAFT)
+
+    preview_count = models.IntegerField(default=0)
+    preview_cost_paise = models.IntegerField(default=0)
+    sent_count = models.IntegerField(default=0)
+    failed_count = models.IntegerField(default=0)
+
+    created_by = models.ForeignKey('accounts.User', on_delete=models.SET_NULL, null=True, related_name="broadcasts")
+    scheduled_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return self.name
+
 class Message(TimeStampedModel):
     class Status(models.TextChoices):
         QUEUED = "QUEUED", "Queued"
@@ -119,6 +144,7 @@ class Message(TimeStampedModel):
 
     recipient = models.ForeignKey('accounts.User', on_delete=models.CASCADE, related_name="messages")
     student = models.ForeignKey('accounts.StudentProfile', on_delete=models.SET_NULL, null=True, blank=True, related_name="messages")
+    broadcast = models.ForeignKey(Broadcast, on_delete=models.SET_NULL, null=True, blank=True, related_name="messages")
     channel = models.CharField(max_length=20, choices=MessageTemplate.Channel.choices)
     template_key = models.CharField(max_length=100)
     category = models.CharField(max_length=20, choices=Category.choices)

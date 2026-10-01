@@ -162,3 +162,74 @@ def test_tracked_join_link(client, recipient_setup):
     from apps.attendance.models import Attendance, SessionJoin
     assert SessionJoin.objects.filter(session=session, student=student).exists()
     assert Attendance.objects.filter(session=session, student=student, status=Attendance.Status.PRESENT).exists()
+
+@pytest.mark.django_db(transaction=True)
+def test_broadcast_lifecycle(recipient_setup, templates_setup):
+    from apps.communications.models import SuppressionEntry
+    SuppressionEntry.objects.all().delete()
+
+    user, guardian = recipient_setup
+    wa_tmpl, email_tmpl = templates_setup
+
+    from apps.accounts.models import Branch, StaffProfile, StudentProfile
+    branch = Branch.objects.create(name="Test Branch")
+    student = StudentProfile.objects.create(guardian=guardian, full_name="Broadcast Test", date_of_birth="2010-01-01", branch=branch)
+
+    from apps.academics.models import Batch, Course, Enrollment, Level
+    course = Course.objects.create(title="Test Course", slug="tb-tc")
+    level = Level.objects.create(course=course, name="Test Level")
+    teacher = StaffProfile.objects.create(user=user)
+    batch = Batch.objects.create(course=course, level=level, branch=branch, teacher=teacher, name="Test Batch", days_of_week=[], start_time="10:00:00", end_time="11:00:00", capacity=10)
+    Enrollment.objects.create(student=student, batch=batch, status=Enrollment.Status.ACTIVE)
+
+    from apps.communications.models import Broadcast
+    broadcast = Broadcast.objects.create(
+        name="Test Broadcast",
+        template=wa_tmpl,
+        audience_filter={"type": "all_active_students"}
+    )
+
+    from apps.communications.services_broadcast import (
+        cancel_broadcast,
+        confirm_broadcast,
+        preview_broadcast,
+    )
+
+    # 1. Preview
+    broadcast = preview_broadcast(broadcast.id)
+    assert broadcast.status == Broadcast.Status.PREVIEWED
+    assert broadcast.preview_count == 1
+    assert broadcast.preview_cost_paise == 50
+
+    # 2. Confirm
+    with patch("apps.communications.tasks.execute_broadcast_fanout_task.delay") as mock_delay:
+        broadcast = confirm_broadcast(broadcast.id)
+        assert broadcast.status == Broadcast.Status.SENDING
+        mock_delay.assert_called_once_with(broadcast.id)
+
+    # 3. Fanout
+    from apps.communications.services_broadcast import execute_broadcast_fanout
+    execute_broadcast_fanout(broadcast.id)
+
+    broadcast.refresh_from_db()
+    assert broadcast.status == Broadcast.Status.COMPLETED
+    assert broadcast.sent_count == 1
+
+    msg = Message.objects.get(broadcast=broadcast)
+    assert msg.recipient == user
+    assert msg.status == Message.Status.QUEUED
+
+    # Test Cancel mid-flight
+    broadcast2 = Broadcast.objects.create(
+        name="Test Broadcast 2",
+        template=wa_tmpl,
+        audience_filter={"type": "all_active_students"}
+    )
+    broadcast2 = preview_broadcast(broadcast2.id)
+    broadcast2 = confirm_broadcast(broadcast2.id)
+    broadcast2 = cancel_broadcast(broadcast2.id)
+    assert broadcast2.status == Broadcast.Status.CANCELLED
+
+    execute_broadcast_fanout(broadcast2.id)
+    broadcast2.refresh_from_db()
+    assert broadcast2.sent_count == 0 # Fanout aborted
