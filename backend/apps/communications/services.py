@@ -127,3 +127,12 @@ def notify(event_key: str, recipient, student, variables: dict, category: str, i
         transaction.on_commit(lambda: send_message_task.delay(msg.id))
 
     return msg
+
+def generate_join_token(session_id: str, student_id: str) -> str:
+    """
+    Generates a secure, signed token for joining a class session.
+    """
+    from django.core.signing import Signer
+    signer = Signer(salt="class_join_link")
+    payload = f"{session_id}:{student_id}"
+    return signer.sign(payload)

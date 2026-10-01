@@ -31,4 +31,23 @@ def generate_receipt_pdf(payment):
 
     filename = f"Receipt_{receipt.receipt_number.replace('/', '_')}.pdf"
     receipt.pdf_file.save(filename, ContentFile(pdf_bytes))
+
+    # Notify guardian
+    guardian = getattr(payment.student, 'guardian', None)
+    if guardian and guardian.user:
+        from apps.communications.models import Message
+        from apps.communications.services import notify
+        notify(
+            event_key="fee_receipt_generated",
+            recipient=guardian.user,
+            student=payment.student,
+            variables={
+                "1": str(receipt.receipt_number),
+                "2": str(receipt.amount_paise / 100),
+                "3": receipt.pdf_file.url if receipt.pdf_file else ""
+            },
+            category=Message.Category.TRANSACTIONAL,
+            idempotency_key=f"receipt_issue_{receipt.id}"
+        )
+
     return receipt

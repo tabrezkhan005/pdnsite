@@ -7,9 +7,11 @@ router = DefaultRouter()
 router.register(r'enquiries', AdmissionEnquiryViewSet, basename="enquiry")
 router.register(r'contact', ContactMessageViewSet, basename="contact")
 
+from .views import TrackedJoinLinkView
 from .webhooks import whatsapp_webhook
 
 urlpatterns = [
     path('whatsapp/webhook/', whatsapp_webhook, name="whatsapp-webhook"),
+    path('join-link/', TrackedJoinLinkView.as_view(), name='tracked-join-link'),
     path('', include(router.urls)),
 ]

@@ -21,3 +21,56 @@ class ContactMessageViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     serializer_class = ContactMessageSerializer
     permission_classes = [permissions.AllowAny]
     # Note: Throttle classes should be added here to prevent spam
+
+from django.core.signing import BadSignature, Signer
+from django.shortcuts import get_object_or_404
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from apps.academics.models import ClassSession
+from apps.accounts.models import StudentProfile
+from apps.attendance.services import join_session
+
+
+class TrackedJoinLinkView(APIView):
+    """
+    POST /api/v1/communications/join-link/
+    Body: {"token": "..."}
+    Verifies the token, logs the session join, and returns the meeting URL.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request):
+        token = request.data.get("token")
+        if not token:
+            return Response({"detail": "Token is required."}, status=status.HTTP_400_BAD_REQUEST)
+
+        signer = Signer(salt="class_join_link")
+        try:
+            payload = signer.unsign(token)
+            session_id, student_id = payload.split(":")
+        except (BadSignature, ValueError):
+            return Response({"detail": "Invalid or expired join token."}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = request.user
+
+        # Verify student belongs to this user (guardian)
+        from apps.accounts.scopes import scope_students
+        student = get_object_or_404(scope_students(StudentProfile.objects.all(), user), id=student_id)
+        session = get_object_or_404(ClassSession, id=session_id)
+
+        try:
+            url = join_session(
+                session=session,
+                student=student,
+                ip_address=request.META.get('REMOTE_ADDR'),
+                user_agent=request.META.get('HTTP_USER_AGENT', ''),
+                actor=user
+            )
+
+            # Since join_session was called via a tracked link, we can record a metric here if needed.
+            # Currently join_session handles the Attendance and SessionJoin creation.
+            return Response({"meeting_url": url})
+        except ValueError as e:
+            return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)

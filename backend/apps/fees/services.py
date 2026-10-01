@@ -156,6 +156,21 @@ def generate_invoices_for_period(assignment, period_start, period_end, issue_dat
             after_state={"amount": invoice.total_paise}
         )
 
+        from apps.communications.models import Message
+        from apps.communications.services import notify
+        notify(
+            event_key="fee_invoice_issued",
+            recipient=guardian.user,
+            student=student,
+            variables={
+                "1": str(invoice.invoice_number),
+                "2": str(invoice.total_paise / 100),
+                "3": str(invoice.due_date),
+            },
+            category=Message.Category.TRANSACTIONAL,
+            idempotency_key=f"invoice_issue_{invoice.id}"
+        )
+
     return invoice
 
 def apply_late_fees(invoice):

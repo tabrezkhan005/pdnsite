@@ -89,6 +89,7 @@ class SessionViewSet(viewsets.ReadOnlyModelViewSet):
                     }
                 )
 
+                before = {}
                 if not created:
                     before = {"status": att.status, "note": att.note}
                     att.status = att_status
@@ -104,6 +105,27 @@ class SessionViewSet(viewsets.ReadOnlyModelViewSet):
                             target=att,
                             before_state=before,
                             after_state={"status": att.status, "note": att.note}
+                        )
+
+                # Trigger notification if marked ABSENT and changed from present/null
+                if att_status == Attendance.Status.ABSENT and (created or before.get("status") != Attendance.Status.ABSENT):
+                    from apps.accounts.models import StudentProfile
+                    from apps.communications.models import Message
+                    from apps.communications.services import notify
+
+                    student = StudentProfile.objects.get(id=student_id)
+                    guardian = getattr(student, 'guardian', None)
+                    if guardian and guardian.user:
+                        notify(
+                            event_key="attendance_absent",
+                            recipient=guardian.user,
+                            student=student,
+                            variables={
+                                "1": student.full_name,
+                                "2": session.starts_at.strftime("%b %d, %Y"),
+                            },
+                            category=Message.Category.REMINDERS,
+                            idempotency_key=f"absent_{session.id}_{student_id}"
                         )
 
         return response.Response({"detail": "Attendance marked successfully."})

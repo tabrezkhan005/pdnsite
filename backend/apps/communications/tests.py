@@ -14,7 +14,7 @@ from apps.communications.services import notify
 
 @pytest.fixture
 def recipient_setup(db):
-    user = User.objects.create_user(username="testuser", phone="+919876543210", email="test@example.com", password="pwd")
+    user = User.objects.create_user(username="testuser", phone="+919876543210", email="test@example.com", password="pwd", role=User.Role.GUARDIAN)
     guardian = GuardianProfile.objects.create(user=user)
     return user, guardian
 
@@ -119,3 +119,46 @@ def test_otp_redaction(recipient_setup):
     from django.core.cache import cache
     sensitive = cache.get(f"sensitive_vars_{msg.id}")
     assert sensitive == {"1": "123456"}
+
+@pytest.mark.django_db
+def test_tracked_join_link(client, recipient_setup):
+    user, guardian = recipient_setup
+    client.force_login(user)
+
+    from datetime import timedelta
+
+    from django.urls import reverse
+    from django.utils import timezone
+
+    from apps.academics.models import Batch, ClassSession, Course
+    from apps.accounts.models import Branch, StaffProfile, StudentProfile
+    from apps.communications.services import generate_join_token
+
+    branch = Branch.objects.create(name="Test Branch")
+    student = StudentProfile.objects.create(guardian=guardian, full_name="Link Test", date_of_birth="2010-01-01", branch=branch)
+    course = Course.objects.create(title="Test Course", slug="tc")
+    from apps.academics.models import Level
+    level = Level.objects.create(course=course, name="Test Level")
+    teacher = StaffProfile.objects.create(user=user)
+    batch = Batch.objects.create(course=course, level=level, branch=branch, teacher=teacher, name="Test Batch", days_of_week=[], start_time="10:00:00", end_time="11:00:00", capacity=10)
+    from apps.academics.models import Enrollment
+    Enrollment.objects.create(student=student, batch=batch, status=Enrollment.Status.ACTIVE)
+
+    session = ClassSession.objects.create(
+        batch=batch,
+        starts_at=timezone.now(),
+        ends_at=timezone.now() + timedelta(hours=1),
+        meeting_url="https://zoom.us/j/123"
+    )
+
+    token = generate_join_token(str(session.id), str(student.id))
+
+    url = reverse("tracked-join-link")
+    response = client.post(url, data={"token": token}, content_type="application/json")
+
+    assert response.status_code == 200
+    assert response.json()["meeting_url"] == "https://zoom.us/j/123"
+
+    from apps.attendance.models import Attendance, SessionJoin
+    assert SessionJoin.objects.filter(session=session, student=student).exists()
+    assert Attendance.objects.filter(session=session, student=student, status=Attendance.Status.PRESENT).exists()
