@@ -235,3 +235,31 @@ def whatsapp_webhook(request):
         return HttpResponse("EVENT_RECEIVED", status=200)
 
     return HttpResponse(status=405)
+
+# Anymail Webhook Handler for Email Bounces
+from django.dispatch import receiver
+
+try:
+    from anymail.signals import tracking
+    @receiver(tracking)
+    def handle_inbound_email_tracking(sender, event, esp_name, **kwargs):
+        if event.event_type == "bounced" or event.event_type == "rejected":
+            message_id = event.message_id
+            recipient = event.recipient
+            reject_reason = event.reject_reason or "bounced"
+
+            if message_id:
+                msg = Message.objects.filter(provider_message_id=message_id, channel=MessageTemplate.Channel.EMAIL).first()
+                if msg:
+                    msg.status = Message.Status.FAILED
+                    msg.error_detail = reject_reason
+                    msg.save(update_fields=['status', 'error_detail'])
+
+            if recipient:
+                SuppressionEntry.objects.update_or_create(
+                    recipient_value=recipient,
+                    channel=MessageTemplate.Channel.EMAIL,
+                    defaults={"reason": SuppressionEntry.Reason.BOUNCED, "notes": reject_reason}
+                )
+except ImportError:
+    pass

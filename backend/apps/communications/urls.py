@@ -8,7 +8,7 @@ router.register(r'enquiries', AdmissionEnquiryViewSet, basename="enquiry")
 router.register(r'contact', ContactMessageViewSet, basename="contact")
 router.register(r'broadcasts', BroadcastViewSet, basename="broadcast")
 
-from .views import TrackedJoinLinkView, NotificationPreferenceView
+from .views import NotificationPreferenceView, TrackedJoinLinkView
 from .webhooks import whatsapp_webhook
 
 urlpatterns = [

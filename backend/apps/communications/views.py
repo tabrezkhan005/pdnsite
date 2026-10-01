@@ -86,9 +86,13 @@ class BroadcastViewSet(viewsets.ModelViewSet):
     API for managing broadcasts.
     """
     queryset = Broadcast.objects.all()
-    permission_classes = [permissions.IsAuthenticated] # Should be Admin/Staff
+    permission_classes = [permissions.IsAdminUser]
 
-    # Needs a serializer in practice, but we'll focus on the actions here
+    from .serializers import BroadcastSerializer
+    serializer_class = BroadcastSerializer
+
+    def perform_create(self, serializer):
+        serializer.save(created_by=self.request.user)
 
     @action(detail=True, methods=['post'])
     def preview(self, request, pk=None):
@@ -118,8 +122,10 @@ class BroadcastViewSet(viewsets.ModelViewSet):
         except Exception as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
-from .models import NotificationPreference
 from rest_framework import serializers
+
+from .models import NotificationPreference
+
 
 class NotificationPreferenceSerializer(serializers.ModelSerializer):
     class Meta:
@@ -136,27 +142,27 @@ class NotificationPreferenceView(APIView):
     Allows a guardian to view and update their notification preferences.
     """
     permission_classes = [permissions.IsAuthenticated]
-    
+
     def get_object(self):
         guardian = getattr(self.request.user, 'guardian_profile', None)
         if not guardian:
             return None
         pref, _ = NotificationPreference.objects.get_or_create(guardian=guardian)
         return pref
-        
+
     def get(self, request):
         pref = self.get_object()
         if not pref:
             return Response({"detail": "Not a guardian."}, status=status.HTTP_403_FORBIDDEN)
-            
+
         serializer = NotificationPreferenceSerializer(pref)
         return Response(serializer.data)
-        
+
     def patch(self, request):
         pref = self.get_object()
         if not pref:
             return Response({"detail": "Not a guardian."}, status=status.HTTP_403_FORBIDDEN)
-            
+
         serializer = NotificationPreferenceSerializer(pref, data=request.data, partial=True)
         if serializer.is_valid():
             serializer.save()

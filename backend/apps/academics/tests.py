@@ -93,6 +93,8 @@ def test_issue_certificate(client, setup_data):
     course = setup_data["course"]
     staff = setup_data["staff"]
 
+    staff.user.is_staff = True
+    staff.user.save()
     client.force_login(staff.user)
 
     from django.urls import reverse

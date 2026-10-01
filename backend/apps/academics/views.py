@@ -72,7 +72,7 @@ class IssueCertificateView(APIView):
     Body: {"student_id": "...", "course_id": "...", "level_id": "..."}
     Requires Admin/Staff permissions.
     """
-    permission_classes = [permissions.IsAuthenticated] # Should be more restrictive in practice (Staff/Admin)
+    permission_classes = [permissions.IsAdminUser]
 
     def post(self, request):
         student_id = request.data.get("student_id")
