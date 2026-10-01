@@ -47,3 +47,126 @@ class ContactMessage(TimeStampedModel):
 
     def __str__(self):
         return f"Message from {self.name} - {self.subject}"
+
+class MessageTemplate(TimeStampedModel):
+    class Channel(models.TextChoices):
+        WHATSAPP = "WHATSAPP", "WhatsApp"
+        EMAIL = "EMAIL", "Email"
+
+    class Category(models.TextChoices):
+        UTILITY = "UTILITY", "Utility"
+        AUTHENTICATION = "AUTHENTICATION", "Authentication"
+        MARKETING = "MARKETING", "Marketing"
+
+    class ApprovalStatus(models.TextChoices):
+        DRAFT = "DRAFT", "Draft"
+        SUBMITTED = "SUBMITTED", "Submitted"
+        APPROVED = "APPROVED", "Approved"
+        REJECTED = "REJECTED", "Rejected"
+        PAUSED = "PAUSED", "Paused"
+
+    key = models.CharField(max_length=100, help_text="Internal key, e.g. fee_invoice_issued")
+    channel = models.CharField(max_length=20, choices=Channel.choices)
+    name_on_provider = models.CharField(max_length=255, blank=True, help_text="Name on Meta/Provider")
+    language = models.CharField(max_length=10, default="en")
+    category = models.CharField(max_length=20, choices=Category.choices)
+    body_preview = models.TextField(blank=True)
+    variable_names = models.JSONField(default=list, blank=True, help_text="List of expected variables")
+    approval_status = models.CharField(max_length=20, choices=ApprovalStatus.choices, default=ApprovalStatus.DRAFT)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        unique_together = (('key', 'channel'),)
+
+    def __str__(self):
+        return f"{self.key} ({self.channel})"
+
+class NotificationPreference(TimeStampedModel):
+    guardian = models.OneToOneField('accounts.GuardianProfile', on_delete=models.CASCADE, related_name="notification_preferences")
+
+    # We store boolean preferences for categories
+    whatsapp_transactional = models.BooleanField(default=True)
+    email_transactional = models.BooleanField(default=True)
+
+    whatsapp_reminders = models.BooleanField(default=True)
+    email_reminders = models.BooleanField(default=True)
+
+    whatsapp_announcements = models.BooleanField(default=True)
+    email_announcements = models.BooleanField(default=True)
+
+    whatsapp_marketing = models.BooleanField(default=False) # Requires opt-in
+    email_marketing = models.BooleanField(default=False)
+
+    def __str__(self):
+        return f"Prefs for {self.guardian.user.phone}"
+
+class Message(TimeStampedModel):
+    class Status(models.TextChoices):
+        QUEUED = "QUEUED", "Queued"
+        SENDING = "SENDING", "Sending"
+        SENT = "SENT", "Sent"
+        DELIVERED = "DELIVERED", "Delivered"
+        READ = "READ", "Read"
+        FAILED = "FAILED", "Failed"
+        SUPPRESSED = "SUPPRESSED", "Suppressed"
+        EXPIRED = "EXPIRED", "Expired"
+
+    class Category(models.TextChoices):
+        TRANSACTIONAL = "TRANSACTIONAL", "Transactional"
+        REMINDERS = "REMINDERS", "Reminders"
+        ANNOUNCEMENTS = "ANNOUNCEMENTS", "Announcements"
+        MARKETING = "MARKETING", "Marketing"
+
+    recipient = models.ForeignKey('accounts.User', on_delete=models.CASCADE, related_name="messages")
+    student = models.ForeignKey('accounts.StudentProfile', on_delete=models.SET_NULL, null=True, blank=True, related_name="messages")
+    channel = models.CharField(max_length=20, choices=MessageTemplate.Channel.choices)
+    template_key = models.CharField(max_length=100)
+    category = models.CharField(max_length=20, choices=Category.choices)
+    variables = models.JSONField(default=dict, blank=True)
+    idempotency_key = models.CharField(max_length=255, unique=True)
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED)
+
+    provider_message_id = models.CharField(max_length=255, blank=True, null=True, db_index=True)
+    error_code = models.CharField(max_length=100, blank=True)
+    error_detail = models.TextField(blank=True)
+
+    queued_at = models.DateTimeField(auto_now_add=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    delivered_at = models.DateTimeField(null=True, blank=True)
+    read_at = models.DateTimeField(null=True, blank=True)
+
+    attempts = models.IntegerField(default=0)
+    fallback_of = models.ForeignKey('self', on_delete=models.SET_NULL, null=True, blank=True, related_name="fallbacks")
+    estimated_cost_paise = models.IntegerField(null=True, blank=True)
+
+    # Generic relation to related object
+    related_object_type = models.CharField(max_length=255, blank=True)
+    related_object_id = models.CharField(max_length=255, blank=True)
+
+    def __str__(self):
+        return f"{self.idempotency_key} - {self.status}"
+
+class MessageEvent(TimeStampedModel):
+    message = models.ForeignKey(Message, on_delete=models.CASCADE, related_name="events")
+    status = models.CharField(max_length=20, choices=Message.Status.choices)
+    provider_timestamp = models.DateTimeField(null=True, blank=True)
+    raw_payload = models.JSONField(null=True, blank=True)
+
+    def __str__(self):
+        return f"{self.message.idempotency_key} -> {self.status}"
+
+class SuppressionEntry(TimeStampedModel):
+    class Reason(models.TextChoices):
+        BOUNCED = "BOUNCED", "Bounced"
+        COMPLAINED = "COMPLAINED", "Complained"
+        INVALID_NUMBER = "INVALID_NUMBER", "Invalid Number"
+        OPTED_OUT = "OPTED_OUT", "Opted Out"
+        TEMPLATE_REJECTED = "TEMPLATE_REJECTED", "Template Rejected"
+
+    recipient_value = models.CharField(max_length=255, help_text="Email or phone number", unique=True)
+    channel = models.CharField(max_length=20, choices=MessageTemplate.Channel.choices)
+    reason = models.CharField(max_length=50, choices=Reason.choices)
+    notes = models.TextField(blank=True)
+
+    def __str__(self):
+        return f"{self.recipient_value} suppressed ({self.reason})"

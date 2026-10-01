@@ -18,8 +18,24 @@ class ConsoleOTPDelivery:
 
 class WhatsAppOTPDelivery:
     def send_otp(self, phone: str, otp: str) -> None:
-        raise NotImplementedError("WhatsApp OTP delivery not implemented yet (Phase 4).")
+        from apps.accounts.models import User
+        from apps.communications.models import Message
+        from apps.communications.services import notify
 
+        user = User.objects.filter(phone=phone).first()
+        if not user:
+            logger.warning(f"No user found for phone {phone} to send OTP.")
+            return
+
+        notify(
+            event_key="otp_delivery",
+            recipient=user,
+            student=None,
+            variables={},  # Redacted from DB
+            category=Message.Category.TRANSACTIONAL,
+            idempotency_key=f"otp_{user.id}_{otp}",
+            sensitive_variables={"1": otp}
+        )
 
 def get_otp_delivery() -> OTPDelivery:
     """Factory to get the correct delivery mechanism."""

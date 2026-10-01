@@ -16,3 +16,45 @@ class ContactMessageAdmin(admin.ModelAdmin):
     list_filter = ("status", "created_at")
     search_fields = ("name", "email", "subject")
     ordering = ("-created_at",)
+
+from .models import (
+    Message,
+    MessageEvent,
+    MessageTemplate,
+    NotificationPreference,
+    SuppressionEntry,
+)
+
+
+@admin.register(MessageTemplate)
+class MessageTemplateAdmin(admin.ModelAdmin):
+    list_display = ('key', 'channel', 'category', 'approval_status', 'is_active')
+    list_filter = ('channel', 'category', 'approval_status', 'is_active')
+    search_fields = ('key', 'name_on_provider')
+
+@admin.register(NotificationPreference)
+class NotificationPreferenceAdmin(admin.ModelAdmin):
+    list_display = ('guardian', 'whatsapp_transactional', 'whatsapp_marketing')
+    search_fields = ('guardian__user__phone', 'guardian__user__email')
+
+class MessageEventInline(admin.TabularInline):
+    model = MessageEvent
+    extra = 0
+    readonly_fields = ('status', 'provider_timestamp', 'created_at', 'raw_payload')
+
+@admin.register(Message)
+class MessageAdmin(admin.ModelAdmin):
+    list_display = ('idempotency_key', 'recipient', 'channel', 'template_key', 'status', 'created_at')
+    list_filter = ('status', 'channel', 'category', 'template_key', 'created_at')
+    search_fields = ('idempotency_key', 'recipient__phone', 'recipient__email')
+    readonly_fields = ('variables', 'provider_message_id', 'error_code', 'error_detail', 'queued_at', 'sent_at', 'delivered_at', 'read_at', 'attempts', 'fallback_of', 'estimated_cost_paise')
+    inlines = [MessageEventInline]
+
+    def has_change_permission(self, request, obj=None):
+        return False # Messages are read-only audit trails
+
+@admin.register(SuppressionEntry)
+class SuppressionEntryAdmin(admin.ModelAdmin):
+    list_display = ('recipient_value', 'channel', 'reason', 'created_at')
+    list_filter = ('channel', 'reason')
+    search_fields = ('recipient_value', 'notes')
