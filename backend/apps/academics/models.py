@@ -182,3 +182,22 @@ class ClassSession(TimeStampedModel):
 
     def __str__(self):
         return f"{self.batch.name} on {self.starts_at.date()}"
+
+import uuid
+
+
+class Certificate(TimeStampedModel):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    student = models.ForeignKey("accounts.StudentProfile", on_delete=models.CASCADE, related_name="certificates")
+    course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="certificates")
+    level = models.ForeignKey(Level, on_delete=models.SET_NULL, null=True, blank=True, related_name="certificates")
+
+    issue_date = models.DateField()
+    pdf_file = models.FileField(upload_to="certificates/", blank=True, null=True)
+    created_by = models.ForeignKey("accounts.User", on_delete=models.SET_NULL, null=True, related_name="issued_certificates")
+
+    class Meta:
+        ordering = ["-issue_date", "-created_at"]
+
+    def __str__(self):
+        return f"Certificate for {self.student.full_name} - {self.course.title}"

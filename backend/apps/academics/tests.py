@@ -55,3 +55,67 @@ def test_capacity_enforcement(setup_data):
     # Attempt to enroll second student should fail
     with pytest.raises(ValueError, match="is full"):
         enroll_student(student2, batch, staff.user)
+
+@pytest.mark.django_db
+def test_certificate_verification(client, setup_data):
+    student = setup_data["student"]
+    course = setup_data["course"]
+
+    import datetime
+
+    from django.urls import reverse
+
+    from apps.academics.models import Certificate
+
+    cert = Certificate.objects.create(
+        student=student,
+        course=course,
+        issue_date=datetime.date.today()
+    )
+
+    url = reverse("verify-certificate", kwargs={"certificate_id": str(cert.id)})
+    response = client.get(url)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["student_name"] == student.full_name
+    assert data["course"] == course.title
+    assert data["status"] == "VERIFIED"
+
+    # Test invalid UUID
+    url_invalid = reverse("verify-certificate", kwargs={"certificate_id": "invalid-uuid"})
+    response_invalid = client.get(url_invalid)
+    assert response_invalid.status_code == 400
+
+@pytest.mark.django_db
+def test_issue_certificate(client, setup_data):
+    student = setup_data["student"]
+    course = setup_data["course"]
+    staff = setup_data["staff"]
+
+    client.force_login(staff.user)
+
+    from django.urls import reverse
+
+
+    url = reverse("issue-certificate")
+
+    import uuid
+    from unittest.mock import MagicMock, patch
+
+    with patch("apps.academics.services_certificates.issue_certificate") as mock_issue:
+        mock_cert = MagicMock()
+        mock_cert.id = uuid.uuid4()
+        mock_cert.pdf_file.url = "/media/certificates/dummy.pdf"
+        mock_issue.return_value = mock_cert
+
+        response = client.post(url, data={
+            "student_id": str(student.id),
+            "course_id": str(course.id)
+        }, content_type="application/json")
+
+        assert response.status_code == 201
+        data = response.json()
+        assert "id" in data
+        assert "pdf_url" in data
+        assert mock_issue.called

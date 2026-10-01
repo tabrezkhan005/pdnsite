@@ -68,3 +68,14 @@ class EnrollmentAdmin(admin.ModelAdmin):
     list_filter = ("status", "enrolled_on")
     search_fields = ("student__full_name", "student__student_id", "batch__name")
     raw_id_fields = ("student", "batch")
+
+from .models import Certificate
+
+
+@admin.register(Certificate)
+class CertificateAdmin(admin.ModelAdmin):
+    list_display = ("id", "student", "course", "level", "issue_date", "created_by")
+    list_filter = ("course", "issue_date")
+    search_fields = ("id", "student__full_name", "course__title")
+    raw_id_fields = ("student", "created_by")
+    readonly_fields = ("id", "created_at", "updated_at")

@@ -8,6 +8,10 @@ router.register(r'courses', CourseViewSet)
 router.register(r'branches', BranchViewSet)
 router.register(r'faculty', FacultyViewSet)
 
+from .views import IssueCertificateView, PublicCertificateVerificationView
+
 urlpatterns = [
     path('', include(router.urls)),
+    path('certificates/issue/', IssueCertificateView.as_view(), name='issue-certificate'),
+    path('certificates/<str:certificate_id>/verify/', PublicCertificateVerificationView.as_view(), name='verify-certificate'),
 ]
