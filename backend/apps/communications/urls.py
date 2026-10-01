@@ -7,6 +7,9 @@ router = DefaultRouter()
 router.register(r'enquiries', AdmissionEnquiryViewSet, basename="enquiry")
 router.register(r'contact', ContactMessageViewSet, basename="contact")
 
+from .webhooks import whatsapp_webhook
+
 urlpatterns = [
+    path('whatsapp/webhook/', whatsapp_webhook, name="whatsapp-webhook"),
     path('', include(router.urls)),
 ]

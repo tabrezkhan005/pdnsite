@@ -170,3 +170,25 @@ class SuppressionEntry(TimeStampedModel):
 
     def __str__(self):
         return f"{self.recipient_value} suppressed ({self.reason})"
+
+class RawWebhookPayload(TimeStampedModel):
+    provider = models.CharField(max_length=50)
+    payload = models.JSONField()
+    headers = models.JSONField(blank=True, default=dict)
+
+    class Meta(TimeStampedModel.Meta):
+        ordering = ["-created_at"]
+        verbose_name_plural = "Raw Webhook Payloads"
+
+class InboundMessage(TimeStampedModel):
+    provider = models.CharField(max_length=50)
+    sender = models.CharField(max_length=255)
+    body = models.TextField(blank=True)
+    provider_message_id = models.CharField(max_length=255, unique=True)
+    is_handled = models.BooleanField(default=False)
+
+    class Meta(TimeStampedModel.Meta):
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Inbound from {self.sender}"

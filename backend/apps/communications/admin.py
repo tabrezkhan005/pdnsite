@@ -58,3 +58,25 @@ class SuppressionEntryAdmin(admin.ModelAdmin):
     list_display = ('recipient_value', 'channel', 'reason', 'created_at')
     list_filter = ('channel', 'reason')
     search_fields = ('recipient_value', 'notes')
+
+from .models import InboundMessage, RawWebhookPayload
+
+
+@admin.register(RawWebhookPayload)
+class RawWebhookPayloadAdmin(admin.ModelAdmin):
+    list_display = ('provider', 'created_at')
+    list_filter = ('provider', 'created_at')
+    readonly_fields = ('provider', 'payload', 'headers', 'created_at', 'updated_at')
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_add_permission(self, request):
+        return False
+
+@admin.register(InboundMessage)
+class InboundMessageAdmin(admin.ModelAdmin):
+    list_display = ('sender', 'provider', 'is_handled', 'created_at')
+    list_filter = ('provider', 'is_handled', 'created_at')
+    search_fields = ('sender', 'body')
+    readonly_fields = ('provider', 'sender', 'body', 'provider_message_id', 'created_at', 'updated_at')
