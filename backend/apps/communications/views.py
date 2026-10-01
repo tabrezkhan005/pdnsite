@@ -117,3 +117,48 @@ class BroadcastViewSet(viewsets.ModelViewSet):
             return Response({"status": broadcast.status})
         except Exception as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+from .models import NotificationPreference
+from rest_framework import serializers
+
+class NotificationPreferenceSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = NotificationPreference
+        fields = [
+            'whatsapp_transactional', 'whatsapp_reminders', 'whatsapp_announcements', 'whatsapp_marketing',
+            'email_transactional', 'email_reminders', 'email_announcements', 'email_marketing'
+        ]
+
+class NotificationPreferenceView(APIView):
+    """
+    GET /api/v1/communications/preferences/
+    PATCH /api/v1/communications/preferences/
+    Allows a guardian to view and update their notification preferences.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+    
+    def get_object(self):
+        guardian = getattr(self.request.user, 'guardian_profile', None)
+        if not guardian:
+            return None
+        pref, _ = NotificationPreference.objects.get_or_create(guardian=guardian)
+        return pref
+        
+    def get(self, request):
+        pref = self.get_object()
+        if not pref:
+            return Response({"detail": "Not a guardian."}, status=status.HTTP_403_FORBIDDEN)
+            
+        serializer = NotificationPreferenceSerializer(pref)
+        return Response(serializer.data)
+        
+    def patch(self, request):
+        pref = self.get_object()
+        if not pref:
+            return Response({"detail": "Not a guardian."}, status=status.HTTP_403_FORBIDDEN)
+            
+        serializer = NotificationPreferenceSerializer(pref, data=request.data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response(serializer.data)
+        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)

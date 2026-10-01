@@ -47,6 +47,31 @@ export default function AdminPortal() {
           </div>
         </section>
 
+        <section className="bg-card rounded-xl p-6 border border-border shadow-sm">
+          <h2 className="text-xl font-heading font-semibold mb-2">Communications & Certificates</h2>
+          <p className="text-muted-foreground mb-6">
+            Manage student notifications, mass broadcasts, and verified course certificates.
+          </p>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div className="p-6 rounded-lg border border-border bg-background hover:border-primary/50 transition-colors">
+              <h3 className="font-medium text-lg mb-1">Broadcasts</h3>
+              <p className="text-sm text-muted-foreground mb-4">Send announcements and marketing campaigns to specific student segments.</p>
+              <a href="/portal/admin/broadcasts" className="inline-block px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary/90">
+                Manage Broadcasts
+              </a>
+            </div>
+            
+            <div className="p-6 rounded-lg border border-border bg-background hover:border-primary/50 transition-colors">
+              <h3 className="font-medium text-lg mb-1">Certificates</h3>
+              <p className="text-sm text-muted-foreground mb-4">Issue verifiable PDF certificates for course completions.</p>
+              <a href="/portal/admin/certificates" className="inline-block px-4 py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary/90">
+                Issue Certificates
+              </a>
+            </div>
+          </div>
+        </section>
+
       </main>
     </div>
   );

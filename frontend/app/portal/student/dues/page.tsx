@@ -20,10 +20,6 @@ export default function StudentDuesPage() {
   const [loading, setLoading] = useState(true);
   const [paying, setPaying] = useState(false);
 
-  useEffect(() => {
-    fetchInvoices();
-  }, []);
-
   const fetchInvoices = async () => {
     try {
       const res = await fetch("/api/v1/payments/invoices/");
@@ -37,6 +33,11 @@ export default function StudentDuesPage() {
       setLoading(false);
     }
   };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    fetchInvoices();
+  }, []);
 
   const handlePayNow = async () => {
     setPaying(true);
@@ -76,7 +77,7 @@ export default function StudentDuesPage() {
         name: "Perin Devi Natyalayam",
         description: "Fee Payment",
         order_id: order.razorpay_order_id,
-        handler: async function (response: any) {
+        handler: async function (response: Record<string, unknown>) {
           // 4. Verify on backend (optional, but good for immediate UI update)
           const verifyRes = await fetch("/api/v1/payments/orders/confirm/", {
             method: "POST",
@@ -105,9 +106,11 @@ export default function StudentDuesPage() {
         }
       };
       
-      const rzp = new (window as any).Razorpay(options);
-      rzp.on('payment.failed', function (response: any){
-        alert("Payment Failed: " + response.error.description);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const rzp = new (window as Record<string, any>).Razorpay(options);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      rzp.on('payment.failed', function (response: Record<string, any>){
+        alert("Payment Failed: " + response.error?.description);
       });
       rzp.open();
       

@@ -79,6 +79,9 @@ export default function StudentPortal() {
         <h1 className="text-2xl font-heading font-bold text-primary">Student Dashboard</h1>
         <div className="flex items-center gap-4">
           <span className="text-sm text-muted-foreground">Welcome, {user.first_name}</span>
+          <a href="/portal/student/preferences" className="text-sm font-medium text-primary hover:underline">
+            Preferences
+          </a>
           <button onClick={logout} className="text-sm font-medium text-destructive hover:underline">
             Logout
           </button>
