@@ -2,6 +2,8 @@
 
 This repository is configured as a monorepo for seamless deployment on [Railway](https://railway.app/).
 
+**Runtime:** Backend image and Railway nixPkgs use **Python 3.12**. Frontend uses **Node 20** (`engines.node` and `nodejs_20` in `frontend/railway.toml`).
+
 ## Services Architecture
 
 The production environment consists of 5 services:

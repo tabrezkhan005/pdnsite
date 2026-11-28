@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, XCircle, FileText } from "lucide-react";
 import api from "@/lib/api";
@@ -31,7 +31,7 @@ export default function CertificateVerificationPage() {
       try {
         const res = await api.get(`/academics/certificates/${id}/verify/`);
         setData(res.data);
-      } catch (err) {
+      } catch {
         setError(true);
       } finally {
         setLoading(false);

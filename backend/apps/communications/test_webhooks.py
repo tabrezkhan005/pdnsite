@@ -141,12 +141,12 @@ def test_whatsapp_webhook_inbound_stop(client, recipient_setup):
     assert response.status_code == 200
 
     inb = InboundMessage.objects.get(provider_message_id="inb_1")
-    assert inb.is_handled == True
+    assert inb.is_handled
     assert inb.body == "STOP"
 
     # Should have updated preferences
     guardian.notification_preferences.refresh_from_db()
-    assert guardian.notification_preferences.whatsapp_marketing == False
+    assert not guardian.notification_preferences.whatsapp_marketing
 
     # Should have added suppression
     assert SuppressionEntry.objects.filter(recipient_value="+919876543211", reason=SuppressionEntry.Reason.OPTED_OUT).exists()

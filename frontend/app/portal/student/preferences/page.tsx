@@ -28,7 +28,7 @@ export default function NotificationPreferencesPage() {
       try {
         const res = await api.get("/communications/preferences/");
         setPreferences(res.data);
-      } catch (err) {
+      } catch {
         toast.error("Failed to load preferences");
       } finally {
         setLoading(false);
@@ -49,7 +49,7 @@ export default function NotificationPreferencesPage() {
       const res = await api.patch("/communications/preferences/", preferences);
       setPreferences(res.data);
       toast.success("Preferences saved successfully!");
-    } catch (err) {
+    } catch {
       toast.error("Failed to save preferences");
     } finally {
       setSaving(false);

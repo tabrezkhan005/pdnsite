@@ -114,12 +114,15 @@ def execute_broadcast_fanout(broadcast_id):
                 event_key=broadcast.template.key,
                 recipient=guardian.user,
                 student=student,
-                variables={}, # Assuming broadcasts don't use dynamic per-student variables for now, or we inject basic ones
+                variables={},
                 category=msg_category,
-                idempotency_key=f"bc_{broadcast.id}_stu_{student.id}"
+                idempotency_key=f"bc_{broadcast.id}_stu_{student.id}",
             )
+            if msg is None:
+                failed_count += 1
+                continue
             msg.broadcast = broadcast
-            msg.save(update_fields=['broadcast'])
+            msg.save(update_fields=["broadcast"])
             sent_count += 1
         except Exception as e:
             logger.error(f"Broadcast {broadcast.id} failed to notify student {student.id}: {e}")

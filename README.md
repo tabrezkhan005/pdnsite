@@ -19,8 +19,8 @@ Website and student portal for **Perin Devi Natyalayam**, a Kuchipudi classical 
 
 | Tool           | Version  |
 | -------------- | -------- |
-| Node.js        | LTS (22) |
-| Python         | 3.12+    |
+| Node.js        | 20.x     |
+| Python         | 3.12     |
 | Docker Desktop | Latest   |
 
 ## Quick start

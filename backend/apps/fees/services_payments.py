@@ -118,8 +118,10 @@ def _process_successful_payment(payment, rzp_payment_entity):
     # Auto-allocate to oldest unpaid invoices for student
     _auto_allocate_payment(payment)
 
+    # Defer Celery until after commit so a broker blip cannot roll back capture.
     from .tasks import generate_receipt_task
-    generate_receipt_task.delay(payment.id)
+
+    transaction.on_commit(lambda: generate_receipt_task.delay(payment.id))
 
 def _auto_allocate_payment(payment):
     remaining = payment.amount_paise

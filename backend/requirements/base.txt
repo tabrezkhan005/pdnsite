@@ -32,7 +32,8 @@ weasyprint==63.1
 
 # Monitoring
 sentry-sdk[django]==2.19.2
-razorpay==1.4.1
+# 2.x drops pkg_resources (setuptools) dependency required by 1.4.x on Python 3.12
+razorpay==2.0.1
 
 # Communications
 django-anymail[amazon_ses]==12.0

@@ -1,6 +1,16 @@
 from django.contrib import admin
 
-from .models import Batch, Branch, ClassSession, Course, Enrollment, Faculty, Holiday, Level
+from .models import (
+    Batch,
+    Branch,
+    Certificate,
+    ClassSession,
+    Course,
+    Enrollment,
+    Faculty,
+    Holiday,
+    Level,
+)
 
 
 class LevelInline(admin.TabularInline):
@@ -68,8 +78,6 @@ class EnrollmentAdmin(admin.ModelAdmin):
     list_filter = ("status", "enrolled_on")
     search_fields = ("student__full_name", "student__student_id", "batch__name")
     raw_id_fields = ("student", "batch")
-
-from .models import Certificate
 
 
 @admin.register(Certificate)

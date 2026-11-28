@@ -78,13 +78,14 @@ def test_leave_approval(attendance_setup):
     session = attendance_setup["session"]
     staff = attendance_setup["staff"]
 
-    # Create leave request
+    # Create leave request using local calendar dates (business TZ), not UTC .date()
+    local_day = timezone.localtime(session.starts_at).date()
     leave = LeaveRequest.objects.create(
         student=student,
-        from_date=session.starts_at.date(),
-        to_date=session.starts_at.date(),
+        from_date=local_day,
+        to_date=local_day,
         reason="Sick",
-        requested_by=student.user
+        requested_by=student.user,
     )
 
     approve_leave(leave, staff.user)

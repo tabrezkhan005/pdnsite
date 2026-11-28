@@ -7,4 +7,5 @@ class CommunicationsConfig(AppConfig):
     verbose_name = "Communications"
 
     def ready(self):
-        pass
+        # Register anymail / tracking signal handlers
+        from . import signals  # noqa: F401

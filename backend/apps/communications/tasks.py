@@ -104,7 +104,7 @@ def send_message_task(self, message_id: int):
             # Revert to QUEUED and retry
             msg.status = Message.Status.QUEUED
             msg.save(update_fields=['status'])
-            raise self.retry(exc=e, countdown=60 * (2 ** self.request.retries)) # exponential backoff
+            raise self.retry(exc=e, countdown=60 * (2 ** self.request.retries)) from e
         else:
             msg.status = Message.Status.FAILED
             msg.error_code = str(e.provider_error_code) if e.provider_error_code else ""

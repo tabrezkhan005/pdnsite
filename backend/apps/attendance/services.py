@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.db import transaction
 from django.utils import timezone
@@ -91,17 +91,22 @@ def approve_leave(leave: LeaveRequest, decided_by):
         leave.decided_at = timezone.now()
         leave.save()
 
-        # Mark affected sessions EXCUSED
+        # Mark affected sessions EXCUSED.
+        # Use local-TZ datetime bounds (not starts_at__date) so UTC storage and
+        # Asia/Kolkata business dates stay aligned.
         if leave.session:
             sessions = [leave.session]
         else:
+            tz = timezone.get_current_timezone()
+            range_start = timezone.make_aware(datetime.combine(leave.from_date, time.min), tz)
+            range_end = timezone.make_aware(datetime.combine(leave.to_date, time.max), tz)
             sessions = ClassSession.objects.filter(
                 batch__enrollments__student=leave.student,
                 batch__enrollments__status=Enrollment.Status.ACTIVE,
-                starts_at__date__gte=leave.from_date,
-                starts_at__date__lte=leave.to_date,
-                status=ClassSession.Status.SCHEDULED
-            )
+                starts_at__gte=range_start,
+                starts_at__lte=range_end,
+                status=ClassSession.Status.SCHEDULED,
+            ).distinct()
 
         for session in sessions:
             att, created = Attendance.objects.get_or_create(

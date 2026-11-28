@@ -1,3 +1,5 @@
+import uuid
+
 from django.db import models
 from django.db.models import Q
 
@@ -182,8 +184,6 @@ class ClassSession(TimeStampedModel):
 
     def __str__(self):
         return f"{self.batch.name} on {self.starts_at.date()}"
-
-import uuid
 
 
 class Certificate(TimeStampedModel):

@@ -101,12 +101,15 @@ def test_quiet_hours_delay(recipient_setup, templates_setup):
 def test_otp_redaction(recipient_setup):
     user, guardian = recipient_setup
 
-    wa_tmpl = MessageTemplate.objects.create(
-        key="otp_delivery", channel=MessageTemplate.Channel.WHATSAPP,
-        category=MessageTemplate.Category.AUTHENTICATION, approval_status=MessageTemplate.ApprovalStatus.APPROVED
+    MessageTemplate.objects.create(
+        key="otp_delivery",
+        channel=MessageTemplate.Channel.WHATSAPP,
+        category=MessageTemplate.Category.AUTHENTICATION,
+        approval_status=MessageTemplate.ApprovalStatus.APPROVED,
     )
 
     from apps.accounts.otp import WhatsAppOTPDelivery
+
     delivery = WhatsAppOTPDelivery()
 
     with patch("apps.communications.services.send_message_task.delay"):

@@ -19,7 +19,8 @@ The frontend and backend are separate deployable units. In production they will 
 | ------------ | ------------------------- | ----------------------------------------------- |
 | Frontend     | Next.js 16 (App Router)   | Server components, ISR, excellent DX            |
 | Styling      | Tailwind CSS v4           | Already configured in the starter project       |
-| Backend      | Django + DRF              | Mature, batteries-included, strong admin        |
+| Backend      | Django 5.1 + DRF (Python 3.12) | Mature, batteries-included, strong admin   |
+| Runtime      | Python 3.12 / Node 20     | Canonical in CI, Docker, and Railway            |
 | Database     | PostgreSQL 16             | ACID, JSON support, excellent Django integration |
 | Cache/Broker | Redis                     | Celery broker + general caching                 |
 | Task queue   | Celery + django-celery-beat | Reliable async tasks and periodic scheduling   |
@@ -63,3 +64,18 @@ A `SoftDeleteModel` mixin provides `is_deleted` and `deleted_at` fields with a c
 ## API versioning
 
 APIs are versioned under `/api/v1/`. Breaking changes will increment the version number.
+
+## Hardening decisions (2026-11-29)
+
+Recorded for the `hardening` branch work. These override any conflicting older notes.
+
+1. **Attendance marking:** Only the teacher of the batch (`STAFF` with that batch assignment) and `ADMIN` may mark attendance (`bulk_mark`). Guardians and students never mark attendance via those roles.
+2. **Payment orders:** Only the guardian of the student (own children), the student for themselves, and `ADMIN` may create online payment orders. Staff with `can_record_payments` may record **offline** payments only. Teachers otherwise see no fee data.
+3. **Certificates:** `academics.Certificate` is the single certificate model. The standalone `certificates` app will be merged away.
+4. **WhatsApp:** Meta WhatsApp Cloud API is the only WhatsApp provider (not Twilio).
+5. **Production safety:** Production settings must refuse to boot if fake payment/communications flags are on, or if required secrets are empty.
+6. **Money:** Integer paise only; Razorpay webhooks are the source of truth for online capture; browser confirm never marks paid.
+7. **Messaging:** All outbound sends go through `notify()`.
+8. **Public endpoints:** No unnecessary PII (student names off by default on certificate verification).
+9. **Runtime versions:** Python **3.12** and Node **20** are the supported versions in CI, Docker, and Railway.
+10. **Razorpay SDK:** Pin **razorpay==2.0.1** (not 1.4.1). 1.4.x requires `pkg_resources` (setuptools) and breaks on Python 3.12; 2.x uses the same `Client` / `utility.verify_webhook_signature` / `utility.verify_payment_signature` APIs with an HMAC fallback in `fees/gateways.py` for tests.

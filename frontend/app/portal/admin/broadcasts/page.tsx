@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -21,31 +22,34 @@ type Broadcast = {
   created_at: string;
 };
 
-export default function BroadcastsPage() {
-  const [broadcasts, setBroadcasts] = useState<Broadcast[]>([]);
-  const [loading, setLoading] = useState(true);
+async function loadBroadcasts(): Promise<Broadcast[]> {
+  const res = await api.get("/communications/broadcasts/");
+  return res.data.results || res.data;
+}
 
-  const fetchBroadcasts = async () => {
-    try {
-      const res = await api.get("/communications/broadcasts/");
-      setBroadcasts(res.data.results || res.data);
-    } catch (err) {
-      toast.error("Failed to load broadcasts");
-    } finally {
-      setLoading(false);
-    }
-  };
+export default function BroadcastsPage() {
+  const queryClient = useQueryClient();
+  const {
+    data: broadcasts = [],
+    isLoading,
+    isError,
+  } = useQuery({
+    queryKey: ["broadcasts"],
+    queryFn: loadBroadcasts,
+  });
 
   useEffect(() => {
-    fetchBroadcasts();
-  }, []);
+    if (isError) toast.error("Failed to load broadcasts");
+  }, [isError]);
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ["broadcasts"] });
 
   const handlePreview = async (id: number) => {
     try {
       await api.post(`/communications/broadcasts/${id}/preview/`);
       toast.success("Preview calculated");
-      fetchBroadcasts();
-    } catch (err) {
+      refresh();
+    } catch {
       toast.error("Failed to preview broadcast");
     }
   };
@@ -55,8 +59,8 @@ export default function BroadcastsPage() {
     try {
       await api.post(`/communications/broadcasts/${id}/confirm/`);
       toast.success("Broadcast queued for sending");
-      fetchBroadcasts();
-    } catch (err) {
+      refresh();
+    } catch {
       toast.error("Failed to confirm broadcast");
     }
   };
@@ -66,13 +70,13 @@ export default function BroadcastsPage() {
     try {
       await api.post(`/communications/broadcasts/${id}/cancel/`);
       toast.success("Broadcast cancelled");
-      fetchBroadcasts();
-    } catch (err) {
+      refresh();
+    } catch {
       toast.error("Failed to cancel broadcast");
     }
   };
 
-  if (loading) return <div>Loading...</div>;
+  if (isLoading) return <div>Loading...</div>;
 
   return (
     <div className="space-y-6">
@@ -114,36 +118,63 @@ export default function BroadcastsPage() {
                   <TableRow key={broadcast.id}>
                     <TableCell className="font-medium">{broadcast.name}</TableCell>
                     <TableCell>
-                      <Badge variant={
-                        broadcast.status === "COMPLETED" ? "default" :
-                        broadcast.status === "CANCELLED" ? "destructive" : "secondary"
-                      }>
+                      <Badge
+                        variant={
+                          broadcast.status === "COMPLETED"
+                            ? "default"
+                            : broadcast.status === "CANCELLED"
+                              ? "destructive"
+                              : "secondary"
+                        }
+                      >
                         {broadcast.status}
                       </Badge>
                     </TableCell>
                     <TableCell>{(broadcast.audience_filter?.type as string) || "Custom"}</TableCell>
                     <TableCell>
-                      {broadcast.preview_count} users<br/>
+                      {broadcast.preview_count} users
+                      <br />
                       <span className="text-xs text-muted-foreground">
                         ₹{(broadcast.preview_cost_paise / 100).toFixed(2)} est.
                       </span>
                     </TableCell>
                     <TableCell>
-                      <span className="text-green-600">{broadcast.sent_count}</span> / <span className="text-red-600">{broadcast.failed_count}</span>
+                      <span className="text-green-600">{broadcast.sent_count}</span> /{" "}
+                      <span className="text-red-600">{broadcast.failed_count}</span>
                     </TableCell>
                     <TableCell>{new Date(broadcast.created_at).toLocaleDateString()}</TableCell>
                     <TableCell className="text-right space-x-2">
                       {broadcast.status === "DRAFT" && (
-                        <Button size="sm" onClick={() => handlePreview(broadcast.id)}>Preview</Button>
+                        <Button size="sm" onClick={() => handlePreview(broadcast.id)}>
+                          Preview
+                        </Button>
                       )}
                       {broadcast.status === "PREVIEWED" && (
                         <>
-                          <Button size="sm" variant="default" onClick={() => handleConfirm(broadcast.id)}>Send</Button>
-                          <Button size="sm" variant="destructive" onClick={() => handleCancel(broadcast.id)}>Cancel</Button>
+                          <Button
+                            size="sm"
+                            variant="default"
+                            onClick={() => handleConfirm(broadcast.id)}
+                          >
+                            Send
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="destructive"
+                            onClick={() => handleCancel(broadcast.id)}
+                          >
+                            Cancel
+                          </Button>
                         </>
                       )}
                       {broadcast.status === "SENDING" && (
-                        <Button size="sm" variant="destructive" onClick={() => handleCancel(broadcast.id)}>Cancel</Button>
+                        <Button
+                          size="sm"
+                          variant="destructive"
+                          onClick={() => handleCancel(broadcast.id)}
+                        >
+                          Cancel
+                        </Button>
                       )}
                     </TableCell>
                   </TableRow>

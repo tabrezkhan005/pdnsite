@@ -152,7 +152,10 @@ class Message(TimeStampedModel):
     idempotency_key = models.CharField(max_length=255, unique=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.QUEUED)
 
-    provider_message_id = models.CharField(max_length=255, blank=True, null=True, db_index=True)
+    # null distinguishes "not yet sent" from empty provider id; DJ001 waived intentionally.
+    provider_message_id = models.CharField(  # noqa: DJ001
+        max_length=255, blank=True, null=True, db_index=True
+    )
     error_code = models.CharField(max_length=100, blank=True)
     error_detail = models.TextField(blank=True)
 

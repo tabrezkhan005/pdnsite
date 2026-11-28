@@ -70,7 +70,9 @@ class CloudApiWhatsAppClient(BaseWhatsAppClient):
         try:
             resp = requests.post(url, headers=headers, json=payload, timeout=10)
         except requests.RequestException as e:
-            raise NotificationClientError(f"Network error: {str(e)}", is_transient=True)
+            raise NotificationClientError(
+                f"Network error: {str(e)}", is_transient=True
+            ) from e
 
         if resp.status_code >= 500 or resp.status_code == 429:
             raise NotificationClientError(f"Transient API Error: {resp.text}", is_transient=True)
@@ -96,9 +98,13 @@ class AnymailEmailClient(BaseEmailClient):
 
         try:
             msg.send()
-            return {"message_id": msg.anymail_status.message_id if hasattr(msg, 'anymail_status') else "unknown"}
+            return {
+                "message_id": msg.anymail_status.message_id
+                if hasattr(msg, "anymail_status")
+                else "unknown"
+            }
         except Exception as e:
-            raise NotificationClientError(f"Email failed: {str(e)}", is_transient=True)
+            raise NotificationClientError(f"Email failed: {str(e)}", is_transient=True) from e
 
 def get_whatsapp_client() -> BaseWhatsAppClient:
     if getattr(settings, 'USE_FAKE_COMMUNICATIONS', False):

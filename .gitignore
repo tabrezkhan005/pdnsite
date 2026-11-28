@@ -64,3 +64,8 @@ docker-compose.override.yml
 # =========================
 .vercel
 *.log
+
+# Coverage
+.coverage
+htmlcov/
+.coverage.*
