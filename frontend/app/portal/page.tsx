@@ -22,6 +22,8 @@ export default function PortalIndex() {
       router.replace("/portal/teacher");
     } else if (user.role === "ADMIN") {
       router.replace("/portal/admin");
+    } else if (user.role === "GUARDIAN") {
+      router.replace("/portal/guardian");
     } else {
       router.replace("/");
     }

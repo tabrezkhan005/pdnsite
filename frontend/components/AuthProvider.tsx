@@ -3,7 +3,13 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import api from "@/lib/api";
 
-type User = {
+export type ChildStudent = {
+  id: string;
+  full_name: string;
+  student_id: string;
+};
+
+export type User = {
   id: string;
   username: string;
   first_name: string;
@@ -11,6 +17,8 @@ type User = {
   email: string;
   phone: string;
   role: "ADMIN" | "STAFF" | "STUDENT" | "GUARDIAN";
+  children?: ChildStudent[];
+  student_profile?: ChildStudent | null;
 };
 
 type AuthContextType = {
@@ -18,6 +26,7 @@ type AuthContextType = {
   isLoading: boolean;
   login: (phone: string, otp: string) => Promise<void>;
   logout: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -43,7 +52,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const login = async (phone: string, otp: string) => {
-    // Ensure CSRF token is set before login
     await api.get("/v1/auth/csrf/");
     const { data } = await api.post("/v1/auth/verify-otp/", { phone, otp });
     setUser(data);
@@ -55,7 +63,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout }}>
+    <AuthContext.Provider
+      value={{ user, isLoading, login, logout, refreshUser: fetchUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -23,9 +23,23 @@ class BulkAttendanceSerializer(serializers.Serializer):
 
 
 class SessionSerializer(serializers.ModelSerializer):
+    batch_name = serializers.CharField(source="batch.name", read_only=True)
+
     class Meta:
         model = ClassSession
-        fields = ["id", "batch", "starts_at", "ends_at", "mode", "meeting_url", "status", "cancellation_reason", "notes", "is_makeup"]
+        fields = [
+            "id",
+            "batch",
+            "batch_name",
+            "starts_at",
+            "ends_at",
+            "mode",
+            "meeting_url",
+            "status",
+            "cancellation_reason",
+            "notes",
+            "is_makeup",
+        ]
 
 class LeaveRequestSerializer(serializers.ModelSerializer):
     class Meta:

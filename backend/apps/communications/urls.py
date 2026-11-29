@@ -5,6 +5,7 @@ from .views import (
     AdmissionEnquiryViewSet,
     BroadcastViewSet,
     ContactMessageViewSet,
+    MessageTemplateViewSet,
     NotificationPreferenceView,
     TrackedJoinLinkView,
 )
@@ -14,6 +15,7 @@ router = DefaultRouter()
 router.register(r"enquiries", AdmissionEnquiryViewSet, basename="enquiry")
 router.register(r"contact", ContactMessageViewSet, basename="contact")
 router.register(r"broadcasts", BroadcastViewSet, basename="broadcast")
+router.register(r"templates", MessageTemplateViewSet, basename="message-template")
 
 urlpatterns = [
     path("whatsapp/webhook/", whatsapp_webhook, name="whatsapp-webhook"),

@@ -1,13 +1,43 @@
 from django.contrib.auth import authenticate
 from rest_framework import serializers
 
-from .models import User
+from .models import StudentProfile, User
+
+
+class ChildStudentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = StudentProfile
+        fields = ["id", "full_name", "student_id"]
 
 
 class UserSerializer(serializers.ModelSerializer):
+    children = serializers.SerializerMethodField()
+    student_profile = serializers.SerializerMethodField()
+
     class Meta:
         model = User
-        fields = ["id", "username", "first_name", "last_name", "email", "phone", "role"]
+        fields = [
+            "id",
+            "username",
+            "first_name",
+            "last_name",
+            "email",
+            "phone",
+            "role",
+            "children",
+            "student_profile",
+        ]
+
+    def get_children(self, obj):
+        if obj.role != User.Role.GUARDIAN or not hasattr(obj, "guardian_profile"):
+            return []
+        qs = StudentProfile.objects.filter(guardian=obj.guardian_profile).order_by("full_name")
+        return ChildStudentSerializer(qs, many=True).data
+
+    def get_student_profile(self, obj):
+        if obj.role != User.Role.STUDENT or not hasattr(obj, "student_profile"):
+            return None
+        return ChildStudentSerializer(obj.student_profile).data
 
 
 class OTPRequestSerializer(serializers.Serializer):

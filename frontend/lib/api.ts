@@ -1,17 +1,27 @@
-import axios from 'axios';
+import axios from "axios";
 
-// Configure standard axios instance
+function getCookie(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const match = document.cookie.match(new RegExp(`(?:^|; )${name.replace(/([.$?*|{}()[\]\\/+^])/g, "\\$1")}=([^;]*)`));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 const apiClient = axios.create({
-  baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000/api',
+  baseURL: process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000/api",
   headers: {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
   },
-  withCredentials: true, // Important for session auth and CSRF cookies
+  withCredentials: true,
 });
 
-// Interceptor to handle CSRF token if we were doing mutations
 apiClient.interceptors.request.use((config) => {
-  // Can add auth logic here if needed
+  const method = (config.method || "get").toLowerCase();
+  if (["post", "put", "patch", "delete"].includes(method)) {
+    const csrf = getCookie("csrftoken");
+    if (csrf) {
+      config.headers.set("X-CSRFToken", csrf);
+    }
+  }
   return config;
 });
 

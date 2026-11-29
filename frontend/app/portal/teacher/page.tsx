@@ -7,7 +7,8 @@ import api from "@/lib/api";
 
 type Session = {
   id: string;
-  batch: string; // The endpoint returns ID or nested object, let's assume it returns a readable string or object
+  batch: string;
+  batch_name?: string;
   starts_at: string;
   ends_at: string;
   mode: string;
@@ -31,7 +32,8 @@ export default function TeacherPortal() {
     queryKey: ["teacher-sessions"],
     queryFn: async () => {
       const res = await api.get("/v1/attendance/sessions/");
-      return res.data;
+      const rows = res.data.results || res.data;
+      return Array.isArray(rows) ? rows : [];
     },
   });
 
@@ -128,7 +130,7 @@ export default function TeacherPortal() {
                   }`}
                 >
                   <div className="flex justify-between items-start mb-2">
-                    <span className="font-medium">Batch Session</span>
+                    <span className="font-medium">{session.batch_name || "Batch Session"}</span>
                     <span className={`text-xs px-2 py-1 rounded-full ${session.mode === 'ONLINE' ? 'bg-blue-500/20 text-blue-500' : 'bg-green-500/20 text-green-500'}`}>
                       {session.mode}
                     </span>
@@ -171,20 +173,32 @@ export default function TeacherPortal() {
                       if (!editState) return null;
                       
                       return (
-                        <div key={student.student_id} className="p-4 rounded-lg border border-border bg-background flex flex-col sm:flex-row gap-4 items-center justify-between">
-                          <div className="font-medium min-w-[150px]">{student.student_name}</div>
-                          
-                          <div className="flex gap-2">
-                            {(["PRESENT", "LATE", "ABSENT", "EXCUSED"] as const).map(status => (
+                        <div
+                          key={student.student_id}
+                          className="p-4 rounded-lg border border-border bg-background flex flex-col gap-3"
+                        >
+                          <div className="font-medium break-words">{student.student_name}</div>
+
+                          <div
+                            className="flex flex-wrap gap-2"
+                            role="group"
+                            aria-label={`Attendance for ${student.student_name}`}
+                          >
+                            {(["PRESENT", "LATE", "ABSENT", "EXCUSED"] as const).map((status) => (
                               <button
                                 key={status}
+                                type="button"
+                                aria-pressed={editState.status === status}
                                 onClick={() => handleStatusChange(student.student_id, status)}
-                                className={`px-3 py-1.5 text-xs font-medium rounded-full border transition-colors ${
+                                className={`px-3 py-1.5 text-xs font-medium rounded-md border transition-colors ${
                                   editState.status === status
-                                    ? status === "PRESENT" ? "bg-green-500/20 text-green-600 border-green-500/50"
-                                      : status === "LATE" ? "bg-yellow-500/20 text-yellow-600 border-yellow-500/50"
-                                      : status === "ABSENT" ? "bg-red-500/20 text-red-600 border-red-500/50"
-                                      : "bg-blue-500/20 text-blue-600 border-blue-500/50"
+                                    ? status === "PRESENT"
+                                      ? "bg-green-500/20 text-green-600 border-green-500/50"
+                                      : status === "LATE"
+                                        ? "bg-yellow-500/20 text-yellow-600 border-yellow-500/50"
+                                        : status === "ABSENT"
+                                          ? "bg-red-500/20 text-red-600 border-red-500/50"
+                                          : "bg-blue-500/20 text-blue-600 border-blue-500/50"
                                     : "bg-background text-muted-foreground border-border hover:bg-accent"
                                 }`}
                               >
@@ -192,14 +206,17 @@ export default function TeacherPortal() {
                               </button>
                             ))}
                           </div>
-                          
-                          <input
-                            type="text"
-                            placeholder="Add note..."
-                            value={editState.note || ""}
-                            onChange={(e) => handleNoteChange(student.student_id, e.target.value)}
-                            className="text-sm rounded border border-input bg-background px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary w-full sm:w-auto"
-                          />
+
+                          <label className="block text-sm">
+                            <span className="sr-only">Note for {student.student_name}</span>
+                            <input
+                              type="text"
+                              placeholder="Add note..."
+                              value={editState.note || ""}
+                              onChange={(e) => handleNoteChange(student.student_id, e.target.value)}
+                              className="text-sm rounded border border-input bg-background px-2 py-1.5 focus:outline-none focus:ring-1 focus:ring-primary w-full"
+                            />
+                          </label>
                         </div>
                       );
                     })}

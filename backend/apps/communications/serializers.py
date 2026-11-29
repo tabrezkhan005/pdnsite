@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from .models import AdmissionEnquiry, Broadcast, ContactMessage
+from .models import AdmissionEnquiry, Broadcast, ContactMessage, MessageTemplate
 
 
 class AdmissionEnquirySerializer(serializers.ModelSerializer):
@@ -38,13 +38,30 @@ class ContactMessageSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
 
+class MessageTemplateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MessageTemplate
+        fields = [
+            "id",
+            "key",
+            "channel",
+            "category",
+            "approval_status",
+            "is_active",
+            "body_preview",
+        ]
+
+
 class BroadcastSerializer(serializers.ModelSerializer):
+    template_key = serializers.CharField(source="template.key", read_only=True)
+
     class Meta:
         model = Broadcast
         fields = [
             "id",
             "name",
             "template",
+            "template_key",
             "audience_filter",
             "status",
             "preview_count",
@@ -61,4 +78,5 @@ class BroadcastSerializer(serializers.ModelSerializer):
             "sent_count",
             "failed_count",
             "created_at",
+            "template_key",
         ]

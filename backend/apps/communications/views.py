@@ -12,11 +12,18 @@ from apps.accounts.permissions import IsAdmin
 from apps.accounts.scopes import scope_students
 from apps.attendance.services import join_session
 
-from .models import AdmissionEnquiry, Broadcast, ContactMessage, NotificationPreference
+from .models import (
+    AdmissionEnquiry,
+    Broadcast,
+    ContactMessage,
+    MessageTemplate,
+    NotificationPreference,
+)
 from .serializers import (
     AdmissionEnquirySerializer,
     BroadcastSerializer,
     ContactMessageSerializer,
+    MessageTemplateSerializer,
 )
 from .services_broadcast import cancel_broadcast, confirm_broadcast, preview_broadcast
 from .throttles import ContactRateThrottle, EnquiryRateThrottle
@@ -108,6 +115,16 @@ class TrackedJoinLinkView(APIView):
             return Response({"meeting_url": url})
         except ValueError as e:
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
+
+class MessageTemplateViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
+    """Admin list of message templates for broadcast composition."""
+
+    serializer_class = MessageTemplateSerializer
+    permission_classes = [IsAdmin]
+
+    def get_queryset(self):
+        return MessageTemplate.objects.filter(is_active=True).order_by("key", "channel")
 
 
 class BroadcastViewSet(viewsets.ModelViewSet):

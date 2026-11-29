@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
+import { Toaster } from "sonner";
 import QueryProvider from "@/components/QueryProvider";
 import { AuthProvider } from "@/components/AuthProvider";
 import "./globals.css";
@@ -16,7 +17,8 @@ const outfit = Outfit({
 
 export const metadata: Metadata = {
   title: "Perin Devi Natyalayam | Kuchipudi Classical Dance School",
-  description: "Join Perin Devi Natyalayam to learn the divine art of Kuchipudi. We offer courses for all levels across multiple branches.",
+  description:
+    "Join Perin Devi Natyalayam to learn the divine art of Kuchipudi. We offer courses for all levels across multiple branches.",
   keywords: ["Kuchipudi", "Dance School", "Classical Dance", "Perin Devi Natyalayam"],
 };
 
@@ -31,6 +33,7 @@ export default function RootLayout({
         <QueryProvider>
           <AuthProvider>
             {children}
+            <Toaster richColors position="top-right" closeButton />
           </AuthProvider>
         </QueryProvider>
       </body>

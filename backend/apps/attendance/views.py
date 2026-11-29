@@ -44,7 +44,10 @@ class SessionViewSet(viewsets.ReadOnlyModelViewSet):
 
     def get_queryset(self):
         from apps.accounts.scopes import scope_sessions
-        return scope_sessions(ClassSession.objects.all(), self.request.user)
+        return scope_sessions(
+            ClassSession.objects.select_related("batch").all(),
+            self.request.user,
+        )
 
     @action(detail=True, methods=['get'])
     def roster(self, request, pk=None):
