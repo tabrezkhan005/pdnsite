@@ -49,7 +49,7 @@
             {% for alloc in allocations %}
             <tr>
                 <td>Invoice {{ alloc.invoice.invoice_number }}</td>
-                <td style="text-align: right;">{{ alloc.amount_paise|add:"0"|widthratio:100:1 }}</td>
+                <td style="text-align: right;">{{ alloc.amount_paise }} paise</td>
             </tr>
             {% empty %}
             <tr>
@@ -58,7 +58,7 @@
             {% endfor %}
             <tr>
                 <td class="total">Total Paid</td>
-                <td class="total">{{ payment.amount_paise|add:"0"|widthratio:100:1 }}</td>
+                <td class="total">{{ payment.amount_paise }} paise</td>
             </tr>
         </tbody>
     </table>

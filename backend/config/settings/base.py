@@ -9,6 +9,7 @@ import os
 from pathlib import Path
 
 import environ
+from celery.schedules import crontab
 
 # ---------------------------------------------------------------------------
 # Paths
@@ -224,6 +225,13 @@ CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = "Asia/Kolkata"
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
+# Prefer a single beat instance (see docs/ARCHITECTURE.md / STAGE 6).
+CELERY_BEAT_SCHEDULE = {
+    "daily-payment-reconciliation": {
+        "task": "apps.fees.tasks.run_daily_reconciliation_task",
+        "schedule": crontab(hour=3, minute=15),
+    },
+}
 
 # ---------------------------------------------------------------------------
 # Frontend URL (for emails, links, etc.)

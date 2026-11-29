@@ -26,6 +26,10 @@ class StudentProfileAdmin(admin.ModelAdmin):
     list_filter = ("status", "branch", "joined_on")
     search_fields = ("full_name", "student_id", "guardian__user__phone")
 
+    def has_delete_permission(self, request, obj=None):
+        # Soft-delete via model.delete(); block admin hard-delete of ledger subjects.
+        return False
+
 
 @admin.register(StaffProfile)
 class StaffProfileAdmin(admin.ModelAdmin):

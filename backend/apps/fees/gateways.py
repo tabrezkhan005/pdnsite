@@ -1,8 +1,11 @@
 import hashlib
 import hmac
+import uuid
 
 import razorpay
 from django.conf import settings
+
+_fake_gateway_singleton = None
 
 
 class PaymentGateway:
@@ -19,6 +22,10 @@ class PaymentGateway:
         raise NotImplementedError
 
     def refund_payment(self, payment_id, amount_paise=None):
+        raise NotImplementedError
+
+    def list_captured_payments(self, from_ts, to_ts):
+        """Return list of captured payment dicts between unix timestamps."""
         raise NotImplementedError
 
 
@@ -43,7 +50,6 @@ class RazorpayGateway(PaymentGateway):
         return order["id"]
 
     def verify_webhook_signature(self, body_bytes, signature):
-        # Prefer SDK helper (razorpay 2.x); fall back to manual HMAC for tests/stubs.
         try:
             self.client.utility.verify_webhook_signature(
                 body_bytes.decode("utf-8") if isinstance(body_bytes, bytes) else body_bytes,
@@ -91,18 +97,25 @@ class RazorpayGateway(PaymentGateway):
             data["amount"] = amount_paise
         return self.client.payment.refund(payment_id, data)
 
+    def list_captured_payments(self, from_ts, to_ts):
+        # Razorpay pagination; collect first page for daily recon (extend later if needed).
+        result = self.client.payment.all({"from": int(from_ts), "to": int(to_ts), "count": 100})
+        items = result.get("items", []) if isinstance(result, dict) else []
+        return [p for p in items if p.get("status") == "captured"]
+
+
 class FakeGateway(PaymentGateway):
     def __init__(self):
         self.orders = {}
         self.payments = {}
+        self.refunds = {}
 
     def create_order(self, amount_paise, receipt_ref, notes=None):
-        import uuid
-
         order_id = f"order_fake_{uuid.uuid4().hex}"
         self.orders[order_id] = {
             "amount": amount_paise,
             "receipt": receipt_ref,
+            "notes": notes or {},
         }
         return order_id
 
@@ -113,12 +126,51 @@ class FakeGateway(PaymentGateway):
         return signature == "fake_valid_signature"
 
     def fetch_payment(self, payment_id):
-        return self.payments.get(payment_id, {"status": "captured"})
+        return self.payments.get(
+            payment_id,
+            {"id": payment_id, "status": "captured", "amount": 0, "order_id": None},
+        )
 
     def refund_payment(self, payment_id, amount_paise=None):
-        return {"id": f"rfnd_{payment_id}", "status": "processed"}
+        refund_id = f"rfnd_{uuid.uuid4().hex[:12]}"
+        self.refunds[refund_id] = {
+            "id": refund_id,
+            "payment_id": payment_id,
+            "amount": amount_paise,
+            "status": "processed",
+        }
+        return self.refunds[refund_id]
+
+    def list_captured_payments(self, from_ts, to_ts):
+        out = []
+        for pid, p in self.payments.items():
+            if p.get("status") != "captured":
+                continue
+            created = p.get("created_at", 0)
+            if from_ts <= created <= to_ts:
+                out.append({"id": pid, **p})
+        return out
+
+    def register_captured(self, payment_id, order_id, amount_paise, created_at):
+        self.payments[payment_id] = {
+            "id": payment_id,
+            "order_id": order_id,
+            "amount": amount_paise,
+            "status": "captured",
+            "method": "upi",
+            "created_at": created_at,
+        }
+
+
+def reset_fake_gateway():
+    global _fake_gateway_singleton
+    _fake_gateway_singleton = None
+
 
 def get_gateway():
-    if getattr(settings, 'USE_FAKE_PAYMENT_GATEWAY', False):
-        return FakeGateway()
+    global _fake_gateway_singleton
+    if getattr(settings, "USE_FAKE_PAYMENT_GATEWAY", False):
+        if _fake_gateway_singleton is None:
+            _fake_gateway_singleton = FakeGateway()
+        return _fake_gateway_singleton
     return RazorpayGateway()

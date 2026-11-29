@@ -25,17 +25,27 @@ class TimeStampedModel(models.Model):
         ordering = ["-created_at"]
 
 
+class SoftDeleteQuerySet(models.QuerySet):
+    def delete(self):
+        """Soft-delete all rows in the queryset (does not hard-delete)."""
+        return super().update(is_deleted=True, deleted_at=timezone.now())
+
+    def hard_delete(self):
+        return super().delete()
+
+
 class SoftDeleteManager(models.Manager):
     """Manager that excludes soft-deleted records by default."""
 
     def get_queryset(self):
-        return super().get_queryset().filter(is_deleted=False)
+        return SoftDeleteQuerySet(self.model, using=self._db).filter(is_deleted=False)
 
 
 class AllObjectsManager(models.Manager):
     """Manager that includes soft-deleted records."""
 
-    pass
+    def get_queryset(self):
+        return SoftDeleteQuerySet(self.model, using=self._db)
 
 
 class SoftDeleteModel(models.Model):
@@ -44,7 +54,7 @@ class SoftDeleteModel(models.Model):
 
     - Default manager (objects) excludes soft-deleted rows.
     - all_objects includes everything.
-    - Call soft_delete() to mark as deleted.
+    - delete() and queryset.delete() soft-delete by default.
     - Call hard_delete() for permanent removal.
     - Call restore() to un-delete.
     """
@@ -57,6 +67,9 @@ class SoftDeleteModel(models.Model):
 
     class Meta:
         abstract = True
+
+    def delete(self, using=None, keep_parents=False):
+        self.soft_delete()
 
     def soft_delete(self):
         self.is_deleted = True

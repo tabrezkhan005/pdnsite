@@ -90,13 +90,22 @@ class StudentFeeAssignment(TimeStampedModel, SoftDeleteModel):
         PAUSED = "PAUSED", "Paused"
         CANCELLED = "CANCELLED", "Cancelled"
 
-    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="fee_assignments")
+    student = models.ForeignKey(StudentProfile, on_delete=models.PROTECT, related_name="fee_assignments")
     enrollment = models.ForeignKey(Enrollment, on_delete=models.CASCADE, related_name="fee_assignments", null=True, blank=True)
     fee_plan = models.ForeignKey(FeePlan, on_delete=models.CASCADE)
 
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
     status = models.CharField(max_length=20, choices=Status.choices, default=Status.ACTIVE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["student", "fee_plan"],
+                condition=models.Q(status="ACTIVE", is_deleted=False),
+                name="unique_active_fee_assignment_per_student_plan",
+            )
+        ]
 
 class InvoiceCounter(models.Model):
     financial_year = models.CharField(max_length=10) # e.g. "FY2026-27"
@@ -134,8 +143,8 @@ class Invoice(TimeStampedModel, SoftDeleteModel):
         CANCELLED = "CANCELLED", "Cancelled"
         VOID = "VOID", "Void"
 
-    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="invoices")
-    guardian = models.ForeignKey('accounts.GuardianProfile', on_delete=models.CASCADE, related_name="invoices")
+    student = models.ForeignKey(StudentProfile, on_delete=models.PROTECT, related_name="invoices")
+    guardian = models.ForeignKey("accounts.GuardianProfile", on_delete=models.PROTECT, related_name="invoices")
     fee_plan = models.ForeignKey(FeePlan, on_delete=models.SET_NULL, null=True, blank=True, related_name="invoices")
 
     invoice_number = models.CharField(max_length=50, unique=True, blank=True)
@@ -163,8 +172,24 @@ class Invoice(TimeStampedModel, SoftDeleteModel):
             models.UniqueConstraint(
                 fields=["student", "fee_plan", "period_start", "period_end"],
                 name="unique_invoice_per_student_plan_period",
-                condition=models.Q(fee_plan__isnull=False, period_start__isnull=False, period_end__isnull=False)
-            )
+                condition=models.Q(
+                    fee_plan__isnull=False,
+                    period_start__isnull=False,
+                    period_end__isnull=False,
+                    is_deleted=False,
+                ),
+            ),
+            models.CheckConstraint(
+                condition=models.Q(subtotal_paise__gte=0)
+                & models.Q(discount_paise__gte=0)
+                & models.Q(tax_paise__gte=0)
+                & models.Q(late_fee_paise__gte=0)
+                & models.Q(total_paise__gte=0)
+                & models.Q(paid_paise__gte=0)
+                & models.Q(balance_paise__gte=0)
+                & models.Q(paid_paise__lte=models.F("total_paise")),
+                name="invoice_money_non_negative_and_paid_lte_total",
+            ),
         ]
 
     def __str__(self):
@@ -200,14 +225,30 @@ class Adjustment(TimeStampedModel):
         CREDIT = "CREDIT", "Credit"
         DEBIT = "DEBIT", "Debit"
 
-    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="adjustments")
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="adjustments")
     type = models.CharField(max_length=20, choices=Type.choices)
     amount_paise = models.PositiveIntegerField()
     reason = models.TextField()
     approved_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    refund = models.ForeignKey(
+        "Refund",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="credit_notes",
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount_paise__gt=0),
+                name="adjustment_amount_positive",
+            )
+        ]
 
     def __str__(self):
         return f"{self.type} of {self.amount_paise} on {self.invoice}"
+
 
 class Payment(TimeStampedModel):
     class Method(models.TextChoices):
@@ -225,7 +266,7 @@ class Payment(TimeStampedModel):
         REFUNDED = "REFUNDED", "Refunded"
         PARTIALLY_REFUNDED = "PARTIALLY_REFUNDED", "Partially Refunded"
 
-    student = models.ForeignKey(StudentProfile, on_delete=models.CASCADE, related_name="payments")
+    student = models.ForeignKey(StudentProfile, on_delete=models.PROTECT, related_name="payments")
     amount_paise = models.PositiveIntegerField()
     currency = models.CharField(max_length=3, default="INR")
     method = models.CharField(max_length=20, choices=Method.choices)
@@ -238,22 +279,53 @@ class Payment(TimeStampedModel):
 
     failure_reason = models.TextField(blank=True)
     captured_at = models.DateTimeField(blank=True, null=True)
+    refunded_paise = models.PositiveIntegerField(default=0)
 
-    recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name="recorded_payments")
+    recorded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="recorded_payments",
+    )
     reference_note = models.TextField(blank=True)
 
-    is_amount_mismatch = models.BooleanField(default=False, help_text="True if webhook amount differs from order amount")
+    is_amount_mismatch = models.BooleanField(
+        default=False, help_text="True if webhook amount differs from order amount"
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount_paise__gt=0),
+                name="payment_amount_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(refunded_paise__lte=models.F("amount_paise")),
+                name="payment_refunded_lte_amount",
+            ),
+        ]
 
     def __str__(self):
         return f"{self.id} - {self.status} - {self.amount_paise}"
 
+
 class Allocation(TimeStampedModel):
-    payment = models.ForeignKey(Payment, on_delete=models.CASCADE, related_name="allocations")
-    invoice = models.ForeignKey(Invoice, on_delete=models.CASCADE, related_name="allocations")
+    payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="allocations")
+    invoice = models.ForeignKey(Invoice, on_delete=models.PROTECT, related_name="allocations")
     amount_paise = models.PositiveIntegerField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount_paise__gt=0),
+                name="allocation_amount_positive",
+            )
+        ]
 
     def __str__(self):
         return f"{self.amount_paise} from {self.payment.id} to {self.invoice.invoice_number}"
+
 
 class PaymentEvent(models.Model):
     class Source(models.TextChoices):
@@ -262,7 +334,9 @@ class PaymentEvent(models.Model):
         RECONCILIATION = "RECONCILIATION", "Reconciliation"
         ADMIN = "ADMIN", "Admin"
 
-    payment = models.ForeignKey(Payment, on_delete=models.CASCADE, related_name="events", null=True, blank=True)
+    payment = models.ForeignKey(
+        Payment, on_delete=models.PROTECT, related_name="events", null=True, blank=True
+    )
     source = models.CharField(max_length=20, choices=Source.choices)
     event_id = models.CharField(max_length=255, blank=True, null=True, unique=True)
     event_type = models.CharField(max_length=255)
@@ -276,6 +350,44 @@ class PaymentEvent(models.Model):
 
     def __str__(self):
         return f"{self.source} - {self.event_type} - {self.event_id}"
+
+
+class Refund(TimeStampedModel):
+    payment = models.ForeignKey(Payment, on_delete=models.PROTECT, related_name="refunds")
+    amount_paise = models.PositiveIntegerField()
+    gateway_refund_id = models.CharField(max_length=255, blank=True)
+    idempotency_key = models.CharField(max_length=255, unique=True)
+    reason = models.TextField(blank=True)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="issued_refunds"
+    )
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount_paise__gt=0),
+                name="refund_amount_positive",
+            )
+        ]
+
+    def __str__(self):
+        return f"Refund {self.amount_paise} on {self.payment_id}"
+
+
+class ReconciliationReport(TimeStampedModel):
+    report_date = models.DateField(db_index=True)
+    matched_count = models.PositiveIntegerField(default=0)
+    missing_here = models.JSONField(default=list, blank=True)
+    missing_at_gateway = models.JSONField(default=list, blank=True)
+    amount_mismatches = models.JSONField(default=list, blank=True)
+    recorded_missed_count = models.PositiveIntegerField(default=0)
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-report_date", "-created_at"]
+
+    def __str__(self):
+        return f"Recon {self.report_date} matched={self.matched_count}"
 
 class ReceiptCounter(models.Model):
     financial_year = models.CharField(max_length=10)
@@ -312,10 +424,20 @@ class ReceiptCounter(models.Model):
 
 class Receipt(TimeStampedModel):
     receipt_number = models.CharField(max_length=255, unique=True, blank=True)
-    payment = models.ForeignKey(Payment, on_delete=models.CASCADE, related_name="receipts")
-    student = models.ForeignKey('accounts.StudentProfile', on_delete=models.CASCADE, related_name="receipts")
+    payment = models.OneToOneField(Payment, on_delete=models.PROTECT, related_name="receipt")
+    student = models.ForeignKey(
+        "accounts.StudentProfile", on_delete=models.PROTECT, related_name="receipts"
+    )
     amount_paise = models.PositiveIntegerField()
     pdf_file = models.FileField(upload_to="receipts/%Y/%m/", null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount_paise__gt=0),
+                name="receipt_amount_positive",
+            )
+        ]
 
     def __str__(self):
         return f"{self.receipt_number} - {self.amount_paise}"

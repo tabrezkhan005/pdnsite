@@ -82,7 +82,24 @@ def generate_receipt_task(payment_id):
 
     try:
         payment = Payment.objects.get(id=payment_id)
-        if not hasattr(payment, 'receipts') or not payment.receipts.exists():
-            generate_receipt_pdf(payment)
+        generate_receipt_pdf(payment)
     except Exception as e:
         logger.exception(f"Failed to generate receipt for payment {payment_id}: {e}")
+
+
+@shared_task
+def run_daily_reconciliation_task(report_date_iso=None):
+    from datetime import date
+
+    from .services_reconciliation import run_daily_reconciliation
+
+    report_date = date.fromisoformat(report_date_iso) if report_date_iso else None
+    report = run_daily_reconciliation(report_date=report_date)
+    logger.info(
+        "Reconciliation %s matched=%s missing_here=%s recorded=%s",
+        report.report_date,
+        report.matched_count,
+        len(report.missing_here),
+        report.recorded_missed_count,
+    )
+    return str(report.id)
