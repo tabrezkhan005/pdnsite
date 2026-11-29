@@ -1,6 +1,8 @@
 import uuid
 
 from django.conf import settings
+from django.db.models import Q
+from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -8,19 +10,38 @@ from rest_framework.views import APIView
 from apps.accounts.permissions import IsAdmin
 
 from .models import Branch, Certificate, Course, Faculty
-from .serializers import BranchSerializer, CourseSerializer, FacultySerializer
+from .serializers import (
+    BranchSerializer,
+    CourseSerializer,
+    FacultySerializer,
+    IssueCertificateResponseSerializer,
+    IssueCertificateSerializer,
+    LegacyCertificateCodeQuerySerializer,
+    PublicCertificateSerializer,
+)
 
 
 def _public_certificate_payload(cert=None):
     school_name = settings.SCHOOL_NAME
     show_name = settings.CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME
     if cert is None:
-        data = {
+        return {
             "certificate_type": None,
             "title": None,
             "issue_date": None,
             "school_name": school_name,
             "status": "INVALID",
+            "certificate_number": None,
+        }
+
+    if cert.status == Certificate.Status.REVOKED:
+        data = {
+            "certificate_type": "COURSE",
+            "title": cert.course.title,
+            "issue_date": cert.issue_date,
+            "school_name": school_name,
+            "status": "REVOKED",
+            "certificate_number": cert.certificate_number,
         }
     else:
         data = {
@@ -29,6 +50,7 @@ def _public_certificate_payload(cert=None):
             "issue_date": cert.issue_date,
             "school_name": school_name,
             "status": "VERIFIED",
+            "certificate_number": cert.certificate_number,
         }
         if show_name:
             data["student_name"] = cert.student.full_name
@@ -39,6 +61,16 @@ def _noindex_response(data, status_code=200):
     resp = Response(data, status=status_code)
     resp["X-Robots-Tag"] = "noindex, nofollow"
     return resp
+
+
+def lookup_certificate(identifier: str):
+    """Resolve by primary UUID or verification_token (legacy codes)."""
+    qs = Certificate.objects.select_related("course", "student")
+    try:
+        uid = uuid.UUID(str(identifier))
+    except (ValueError, TypeError, AttributeError):
+        return qs.filter(verification_token=str(identifier)).first()
+    return qs.filter(Q(id=uid) | Q(verification_token=str(identifier))).first()
 
 
 class BranchViewSet(viewsets.ReadOnlyModelViewSet):
@@ -75,52 +107,91 @@ class FacultyViewSet(viewsets.ReadOnlyModelViewSet):
 
 class PublicCertificateVerificationView(APIView):
     """
-    Public API to verify a certificate by its UUID.
+    Public API to verify a certificate by UUID id or verification_token.
     No student name by default; identical envelope for unknown tokens.
     """
 
     permission_classes = [permissions.AllowAny]
+    serializer_class = PublicCertificateSerializer
 
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="certificate_id",
+                type=str,
+                location=OpenApiParameter.PATH,
+                description="Certificate UUID or verification token",
+            )
+        ],
+        responses=PublicCertificateSerializer,
+    )
     def get(self, request, certificate_id):
-        try:
-            uuid.UUID(str(certificate_id), version=4)
-        except ValueError:
-            return _noindex_response(_public_certificate_payload(None))
+        cert = lookup_certificate(certificate_id)
+        return _noindex_response(_public_certificate_payload(cert))
 
-        cert = Certificate.objects.filter(id=certificate_id).select_related("course", "student").first()
+
+class LegacyCertificateCodeVerificationView(APIView):
+    """
+    Temporary alias for GET /api/certificates/verify/?code=TOKEN (one release).
+    """
+
+    permission_classes = [permissions.AllowAny]
+    serializer_class = PublicCertificateSerializer
+
+    @extend_schema(
+        parameters=[
+            OpenApiParameter(
+                name="code",
+                type=str,
+                location=OpenApiParameter.QUERY,
+                required=True,
+                description="Legacy verification code / token",
+            )
+        ],
+        responses=PublicCertificateSerializer,
+    )
+    def get(self, request):
+        query = LegacyCertificateCodeQuerySerializer(data=request.query_params)
+        if not query.is_valid():
+            return _noindex_response(_public_certificate_payload(None))
+        cert = lookup_certificate(query.validated_data["code"])
         return _noindex_response(_public_certificate_payload(cert))
 
 
 class IssueCertificateView(APIView):
     """
-    POST /api/academics/certificates/issue/
+    POST /api/v1/academics/certificates/issue/
     Body: {"student_id": "...", "course_id": "...", "level_id": "..."}
     Requires ADMIN role (not Django is_staff).
     """
 
     permission_classes = [IsAdmin]
+    serializer_class = IssueCertificateSerializer
 
+    @extend_schema(
+        request=IssueCertificateSerializer,
+        responses={201: IssueCertificateResponseSerializer},
+    )
     def post(self, request):
-        student_id = request.data.get("student_id")
-        course_id = request.data.get("course_id")
-        level_id = request.data.get("level_id")
+        serializer = IssueCertificateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
 
-        if not student_id or not course_id:
-            return Response(
-                {"detail": "student_id and course_id are required."},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
+        student_id = serializer.validated_data["student_id"]
+        course_id = serializer.validated_data["course_id"]
+        level_id = serializer.validated_data.get("level_id")
 
         try:
             from .services_certificates import issue_certificate
 
             cert = issue_certificate(student_id, course_id, level_id, issuer=request.user)
+            pdf_url = None
+            if getattr(cert, "pdf_file", None) and getattr(cert.pdf_file, "url", None):
+                pdf_url = request.build_absolute_uri(cert.pdf_file.url)
             return Response(
                 {
                     "id": str(cert.id),
-                    "pdf_url": request.build_absolute_uri(cert.pdf_file.url)
-                    if cert.pdf_file
-                    else None,
+                    "certificate_number": str(cert.certificate_number),
+                    "pdf_url": pdf_url,
                 },
                 status=status.HTTP_201_CREATED,
             )

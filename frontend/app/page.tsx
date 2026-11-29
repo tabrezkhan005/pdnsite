@@ -16,7 +16,7 @@ interface Course {
 }
 
 const fetchCourses = async (): Promise<Course[]> => {
-  const { data } = await apiClient.get('/academics/courses/');
+  const { data } = await apiClient.get('/v1/academics/courses/');
   return data;
 };
 

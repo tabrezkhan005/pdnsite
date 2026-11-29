@@ -65,13 +65,18 @@ A `SoftDeleteModel` mixin provides `is_deleted` and `deleted_at` fields with a c
 
 APIs are versioned under `/api/v1/`. Breaking changes will increment the version number.
 
+Canonical mounts: `/api/v1/academics/`, `/api/v1/content/`, `/api/v1/communications/`,
+`/api/v1/payments/`, plus accounts and attendance under `/api/v1/`.
+Unversioned `/api/academics|content|communications/` paths are temporary aliases for one release.
+Legacy `/api/certificates/verify/?code=` aliases onto `academics.Certificate.verification_token`.
+
 ## Hardening decisions (2026-11-29)
 
 Recorded for the `hardening` branch work. These override any conflicting older notes.
 
 1. **Attendance marking:** Only the teacher of the batch (`STAFF` with that batch assignment) and `ADMIN` may mark attendance (`bulk_mark`). Guardians and students never mark attendance via those roles.
 2. **Payment orders:** Only the guardian of the student (own children), the student for themselves, and `ADMIN` may create online payment orders. Staff with `can_record_payments` may record **offline** payments only. Teachers otherwise see no fee data.
-3. **Certificates:** `academics.Certificate` is the single certificate model. The standalone `certificates` app will be merged away.
+3. **Certificates:** `academics.Certificate` is the single certificate model (number, verification_token, ISSUED/REVOKED). The standalone `certificates` app has been removed; legacy codes verify via `verification_token`.
 4. **WhatsApp:** Meta WhatsApp Cloud API is the only WhatsApp provider (not Twilio).
 5. **Production safety:** Production settings must refuse to boot if fake payment/communications flags are on, or if required secrets are empty.
 6. **Money:** Integer paise only; Razorpay webhooks are the source of truth for online capture; browser confirm never marks paid.
@@ -82,4 +87,5 @@ Recorded for the `hardening` branch work. These override any conflicting older n
 11. **API authorization:** Role (`user.role`) is authoritative. Django `is_staff` / DRF `IsAdminUser` must not gate portal APIs. Central classes live in `apps.accounts.permissions`.
 12. **Public certificate verify:** Student names omitted unless `CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME` is explicitly enabled (default off). Unknown tokens return the same envelope as invalid ones; responses send `X-Robots-Tag: noindex, nofollow`.
 13. **Money integrity:** `SoftDeleteModel.delete()` (and queryset delete) soft-deletes. Ledger FKs use `PROTECT`. `Receipt.payment` is OneToOne. Webhook `PaymentEvent` uniqueness is enforced inside the transaction; Celery/notify use `on_commit`. Daily reconciliation records missed captures via the same capture path.
-14. **Configuration:** All provider secrets/flags are declared via django-environ on `settings`. Production never auto-loads `backend/.env` (process env only). Boot refuses empty required secrets or `USE_FAKE_*` true. Webhooks return 503 when their secrets are empty. Email uses django-anymail (Amazon SES) with webhook at `/api/communications/anymail/`.
+14. **Configuration:** All provider secrets/flags are declared via django-environ on `settings`. Production never auto-loads `backend/.env` (process env only). Boot refuses empty required secrets or `USE_FAKE_*` true. Webhooks return 503 when their secrets are empty. Email uses django-anymail (Amazon SES) with webhook at `/api/v1/communications/anymail/` (unversioned alias kept for one release).
+15. **Analytics:** `apps.analytics` is an empty Phase 6 stub kept in `INSTALLED_APPS`; no models or API yet.

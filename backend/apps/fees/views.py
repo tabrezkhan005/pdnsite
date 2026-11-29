@@ -2,6 +2,7 @@ from datetime import date
 
 from django.http import HttpResponse
 from django.views.decorators.csrf import csrf_exempt
+from drf_spectacular.utils import extend_schema
 from rest_framework import permissions, serializers, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
@@ -59,6 +60,7 @@ class InvoiceViewSet(viewsets.ReadOnlyModelViewSet):
 
 class PaymentViewSet(viewsets.GenericViewSet):
     permission_classes = [permissions.IsAuthenticated]
+    serializer_class = PaymentSerializer
     queryset = Payment.objects.all()
 
     def get_queryset(self):
@@ -209,6 +211,7 @@ class PaymentViewSet(viewsets.GenericViewSet):
 
 
 @csrf_exempt
+@extend_schema(exclude=True)
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
 def razorpay_webhook(request):

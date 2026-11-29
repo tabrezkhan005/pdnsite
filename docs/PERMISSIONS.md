@@ -25,11 +25,11 @@ Expected codes: `200`/`201` success, `400` validation, `401`/`403` denied, `404`
 | `/api/v1/payments/orders/` | POST | 200 | 403 | 403 | 200 | 403 | 200* | 401/403 |
 | `/api/v1/payments/orders/confirm/` | POST | 200 | 404 | 404 | 200 | 404 | 200* | 401/403 |
 | `/api/v1/payments/invoices/` | GET | 200 | 200† | 200† | 200 | 200‡ | 200 | 401/403 |
-| `/api/academics/certificates/issue/` | POST | 201 | 403 | 403 | 403 | 403 | 403 | 401/403 |
-| `/api/communications/broadcasts/` | GET | 200 | 403 | 403 | 403 | 403 | 403 | 401/403 |
-| `/api/academics/certificates/{id}/verify/` | GET | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
-| `/api/communications/enquiries/` | POST | 201 | 201 | 201 | 201 | 201 | 201 | 201§ |
-| `/api/communications/contact/` | POST | 201 | 201 | 201 | 201 | 201 | 201 | 201§ |
+| `/api/v1/academics/certificates/issue/` | POST | 201 | 403 | 403 | 403 | 403 | 403 | 401/403 |
+| `/api/v1/communications/broadcasts/` | GET | 200 | 403 | 403 | 403 | 403 | 403 | 401/403 |
+| `/api/v1/academics/certificates/{id}/verify/` | GET | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
+| `/api/v1/communications/enquiries/` | POST | 201 | 201 | 201 | 201 | 201 | 201 | 201§ |
+| `/api/v1/communications/contact/` | POST | 201 | 201 | 201 | 201 | 201 | 201 | 201§ |
 | `/api/v1/attendance/sessions/` | GET | 200 | 200 | 200 | 200 | 200 | 200 | 401/403 |
 | `/api/v1/attendance/leaves/` | GET | 200 | 200 | 200 | 200 | 200 | 200 | 401/403 |
 | `/api/v1/auth/me/` | GET | 200 | 200 | 200 | 200 | 200 | 200 | 401/403 |

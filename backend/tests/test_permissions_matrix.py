@@ -230,6 +230,8 @@ def test_matrix_public_certificate_verify_anonymous(setup_data):
         student=setup_data["student"],
         course=setup_data["course"],
         issue_date=datetime.date.today(),
+        certificate_number="PDN-MX-0001",
+        verification_token="verify-token-mx-0001",
     )
     client = APIClient()
     url = reverse("verify-certificate", kwargs={"certificate_id": str(cert.id)})

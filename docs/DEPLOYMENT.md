@@ -73,8 +73,8 @@ Production settings **do not load** `backend/.env`. Inject variables on the serv
 | Provider | Path | Secret |
 | --- | --- | --- |
 | Razorpay | `POST /api/v1/payments/razorpay/webhook/` | `RAZORPAY_WEBHOOK_SECRET` |
-| Meta WhatsApp | `GET/POST /api/communications/whatsapp/webhook/` | `WHATSAPP_VERIFY_TOKEN` / `WHATSAPP_APP_SECRET` |
-| Anymail Amazon SES | `POST /api/communications/anymail/amazon_ses/` | `ANYMAIL_WEBHOOK_SECRET` (see anymail docs) |
+| Meta WhatsApp | `GET/POST /api/v1/communications/whatsapp/webhook/` (alias `/api/communications/...`) | `WHATSAPP_VERIFY_TOKEN` / `WHATSAPP_APP_SECRET` |
+| Anymail Amazon SES | `POST /api/v1/communications/anymail/amazon_ses/` (alias `/api/communications/...`) | `ANYMAIL_WEBHOOK_SECRET` (see anymail docs) |
 
 ## Deploy steps (summary)
 

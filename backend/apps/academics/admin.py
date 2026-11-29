@@ -82,8 +82,28 @@ class EnrollmentAdmin(admin.ModelAdmin):
 
 @admin.register(Certificate)
 class CertificateAdmin(admin.ModelAdmin):
-    list_display = ("id", "student", "course", "level", "issue_date", "created_by")
-    list_filter = ("course", "issue_date")
-    search_fields = ("id", "student__full_name", "course__title")
+    list_display = (
+        "certificate_number",
+        "student",
+        "course",
+        "level",
+        "status",
+        "issue_date",
+        "created_by",
+    )
+    list_filter = ("status", "course", "issue_date")
+    search_fields = (
+        "id",
+        "certificate_number",
+        "verification_token",
+        "student__full_name",
+        "course__title",
+    )
     raw_id_fields = ("student", "created_by")
-    readonly_fields = ("id", "created_at", "updated_at")
+    readonly_fields = (
+        "id",
+        "certificate_number",
+        "verification_token",
+        "created_at",
+        "updated_at",
+    )

@@ -70,7 +70,9 @@ def test_certificate_verification(client, setup_data):
     cert = Certificate.objects.create(
         student=student,
         course=course,
-        issue_date=datetime.date.today()
+        issue_date=datetime.date.today(),
+        certificate_number="PDN-TEST-0001",
+        verification_token="verify-token-test-0001",
     )
 
     url = reverse("verify-certificate", kwargs={"certificate_id": str(cert.id)})
@@ -88,6 +90,17 @@ def test_certificate_verification(client, setup_data):
     response_invalid = client.get(url_invalid)
     assert response_invalid.status_code == 200
     assert response_invalid.json()["status"] == "INVALID"
+
+    # verification_token also resolves
+    by_token = reverse(
+        "verify-certificate",
+        kwargs={"certificate_id": cert.verification_token},
+    )
+    assert client.get(by_token).json()["status"] == "VERIFIED"
+
+    # Legacy ?code= alias
+    legacy = reverse("legacy-certificate-verify")
+    assert client.get(legacy, {"code": cert.verification_token}).json()["status"] == "VERIFIED"
 
 @pytest.mark.django_db
 def test_issue_certificate(client, setup_data):
@@ -109,7 +122,8 @@ def test_issue_certificate(client, setup_data):
     with patch("apps.academics.services_certificates.issue_certificate") as mock_issue:
         mock_cert = MagicMock()
         mock_cert.id = uuid.uuid4()
-        mock_cert.pdf_file.url = "/media/certificates/dummy.pdf"
+        mock_cert.certificate_number = "PDN-2026-0001"
+        mock_cert.pdf_file = MagicMock(url="/media/certificates/dummy.pdf")
         mock_issue.return_value = mock_cert
 
         response = client.post(url, data={

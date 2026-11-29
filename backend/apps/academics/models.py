@@ -187,10 +187,19 @@ class ClassSession(TimeStampedModel):
 
 
 class Certificate(TimeStampedModel):
+    class Status(models.TextChoices):
+        ISSUED = "ISSUED", "Issued"
+        REVOKED = "REVOKED", "Revoked"
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     student = models.ForeignKey("accounts.StudentProfile", on_delete=models.CASCADE, related_name="certificates")
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="certificates")
     level = models.ForeignKey(Level, on_delete=models.SET_NULL, null=True, blank=True, related_name="certificates")
+
+    certificate_number = models.CharField(max_length=32, unique=True)
+    verification_token = models.CharField(max_length=64, unique=True, db_index=True)
+    status = models.CharField(max_length=16, choices=Status.choices, default=Status.ISSUED)
+    revoked_reason = models.TextField(blank=True, default="")
 
     issue_date = models.DateField()
     pdf_file = models.FileField(upload_to="certificates/", blank=True, null=True)
@@ -200,4 +209,4 @@ class Certificate(TimeStampedModel):
         ordering = ["-issue_date", "-created_at"]
 
     def __str__(self):
-        return f"Certificate for {self.student.full_name} - {self.course.title}"
+        return f"{self.certificate_number} — {self.student.full_name} - {self.course.title}"

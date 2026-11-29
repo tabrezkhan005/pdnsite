@@ -1,7 +1,15 @@
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
-from .models import AuditLog, ConsentRecord, GuardianProfile, StaffProfile, StudentProfile, User
+from .models import (
+    AuditLog,
+    ConsentRecord,
+    GuardianProfile,
+    StaffProfile,
+    StudentIDCounter,
+    StudentProfile,
+    User,
+)
 
 
 @admin.register(User)
@@ -56,3 +64,15 @@ class ConsentRecordAdmin(admin.ModelAdmin):
     list_display = ("guardian", "student", "consent_type", "granted", "source", "granted_at")
     list_filter = ("consent_type", "granted", "source")
     search_fields = ("guardian__user__first_name", "guardian__user__phone", "student__full_name")
+
+
+@admin.register(StudentIDCounter)
+class StudentIDCounterAdmin(admin.ModelAdmin):
+    list_display = ("branch", "year", "last_value")
+    readonly_fields = ("branch", "year", "last_value")
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False

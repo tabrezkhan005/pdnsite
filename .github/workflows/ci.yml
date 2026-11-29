@@ -55,6 +55,15 @@ jobs:
         
     - name: Lint with ruff
       run: ruff check .
+
+    - name: OpenAPI schema (fail on errors)
+      env:
+        DJANGO_SETTINGS_MODULE: config.settings.local
+        DJANGO_SECRET_KEY: ci-dummy-secret
+        DATABASE_URL: postgres://pdn:pdn@localhost:5432/pdn_test
+        REDIS_URL: redis://localhost:6379/0
+        CELERY_BROKER_URL: redis://localhost:6379/0
+      run: python manage.py spectacular --file schema.yml --validate
         
     - name: Run pytest
       env:

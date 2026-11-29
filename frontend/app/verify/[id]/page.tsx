@@ -28,7 +28,7 @@ export default function CertificateVerificationPage() {
   useEffect(() => {
     const fetchCertificate = async () => {
       try {
-        const res = await api.get(`/academics/certificates/${id}/verify/`);
+        const res = await api.get(`/v1/academics/certificates/${id}/verify/`);
         setData(res.data);
       } catch {
         setData({

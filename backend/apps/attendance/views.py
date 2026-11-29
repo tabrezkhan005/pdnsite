@@ -2,7 +2,8 @@ from datetime import timedelta
 
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import permissions, response, status, views, viewsets
+from drf_spectacular.utils import extend_schema
+from rest_framework import permissions, response, serializers, status, views, viewsets
 from rest_framework.decorators import action
 
 from apps.academics.models import ClassSession, Enrollment
@@ -16,6 +17,22 @@ from .serializers import (
     SessionSerializer,
 )
 from .services import approve_leave, get_attendance_summary, join_session
+
+
+class JoinSessionRequestSerializer(serializers.Serializer):
+    student_id = serializers.UUIDField(required=False)
+
+
+class MeetingUrlSerializer(serializers.Serializer):
+    meeting_url = serializers.URLField()
+
+
+class AttendanceSummarySerializer(serializers.Serializer):
+    present = serializers.IntegerField(required=False)
+    absent = serializers.IntegerField(required=False)
+    late = serializers.IntegerField(required=False)
+    excused = serializers.IntegerField(required=False)
+    total = serializers.IntegerField(required=False)
 
 
 class SessionViewSet(viewsets.ReadOnlyModelViewSet):
@@ -153,7 +170,9 @@ class JoinSessionView(views.APIView):
     POST /api/v1/attendance/sessions/{id}/join/
     """
     permission_classes = [permissions.IsAuthenticated]
+    serializer_class = JoinSessionRequestSerializer
 
+    @extend_schema(request=JoinSessionRequestSerializer, responses={200: MeetingUrlSerializer})
     def post(self, request, pk=None):
         session = get_object_or_404(ClassSession, pk=pk)
         user = request.user
@@ -224,7 +243,9 @@ class AttendanceSummaryView(views.APIView):
     GET /api/v1/attendance/summary/?student_id=xxx
     """
     permission_classes = [permissions.IsAuthenticated]
+    serializer_class = AttendanceSummarySerializer
 
+    @extend_schema(responses={200: AttendanceSummarySerializer})
     def get(self, request):
         user = request.user
         student_id = request.query_params.get("student_id")

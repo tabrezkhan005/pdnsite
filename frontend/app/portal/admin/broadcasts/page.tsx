@@ -23,7 +23,7 @@ type Broadcast = {
 };
 
 async function loadBroadcasts(): Promise<Broadcast[]> {
-  const res = await api.get("/communications/broadcasts/");
+  const res = await api.get("/v1/communications/broadcasts/");
   return res.data.results || res.data;
 }
 
@@ -46,7 +46,7 @@ export default function BroadcastsPage() {
 
   const handlePreview = async (id: number) => {
     try {
-      await api.post(`/communications/broadcasts/${id}/preview/`);
+      await api.post(`/v1/communications/broadcasts/${id}/preview/`);
       toast.success("Preview calculated");
       refresh();
     } catch {
@@ -57,7 +57,7 @@ export default function BroadcastsPage() {
   const handleConfirm = async (id: number) => {
     if (!confirm("Are you sure you want to send this broadcast?")) return;
     try {
-      await api.post(`/communications/broadcasts/${id}/confirm/`);
+      await api.post(`/v1/communications/broadcasts/${id}/confirm/`);
       toast.success("Broadcast queued for sending");
       refresh();
     } catch {
@@ -68,7 +68,7 @@ export default function BroadcastsPage() {
   const handleCancel = async (id: number) => {
     if (!confirm("Are you sure you want to cancel this broadcast?")) return;
     try {
-      await api.post(`/communications/broadcasts/${id}/cancel/`);
+      await api.post(`/v1/communications/broadcasts/${id}/cancel/`);
       toast.success("Broadcast cancelled");
       refresh();
     } catch {

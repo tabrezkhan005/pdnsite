@@ -26,7 +26,7 @@ export default function NotificationPreferencesPage() {
   useEffect(() => {
     const fetchPreferences = async () => {
       try {
-        const res = await api.get("/communications/preferences/");
+        const res = await api.get("/v1/communications/preferences/");
         setPreferences(res.data);
       } catch {
         toast.error("Failed to load preferences");
@@ -46,7 +46,7 @@ export default function NotificationPreferencesPage() {
     if (!preferences) return;
     setSaving(true);
     try {
-      const res = await api.patch("/communications/preferences/", preferences);
+      const res = await api.patch("/v1/communications/preferences/", preferences);
       setPreferences(res.data);
       toast.success("Preferences saved successfully!");
     } catch {

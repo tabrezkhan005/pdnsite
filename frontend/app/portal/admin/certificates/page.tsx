@@ -26,7 +26,7 @@ export default function CertificatesPage() {
       const payload: Record<string, string> = { student_id: studentId, course_id: courseId };
       if (levelId) payload.level_id = levelId;
       
-      const res = await api.post("/academics/certificates/issue/", payload);
+      const res = await api.post("/v1/academics/certificates/issue/", payload);
       setIssuedCert(res.data);
       toast.success("Certificate issued successfully!");
     } catch (err: unknown) {

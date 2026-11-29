@@ -1,5 +1,6 @@
 from django.core.signing import BadSignature, Signer
 from django.shortcuts import get_object_or_404
+from drf_spectacular.utils import extend_schema
 from rest_framework import mixins, permissions, serializers, status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -58,15 +59,25 @@ class ContactMessageViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
 
+class JoinLinkRequestSerializer(serializers.Serializer):
+    token = serializers.CharField()
+
+
+class JoinLinkResponseSerializer(serializers.Serializer):
+    meeting_url = serializers.URLField()
+
+
 class TrackedJoinLinkView(APIView):
     """
-    POST /api/communications/join-link/
+    POST /api/v1/communications/join-link/
     Body: {"token": "..."}
     Verifies the token, logs the session join, and returns the meeting URL.
     """
 
     permission_classes = [permissions.IsAuthenticated]
+    serializer_class = JoinLinkRequestSerializer
 
+    @extend_schema(request=JoinLinkRequestSerializer, responses={200: JoinLinkResponseSerializer})
     def post(self, request):
         token = request.data.get("token")
         if not token:
@@ -161,6 +172,7 @@ class NotificationPreferenceView(APIView):
     """
 
     permission_classes = [permissions.IsAuthenticated]
+    serializer_class = NotificationPreferenceSerializer
 
     def get_object(self):
         guardian = getattr(self.request.user, "guardian_profile", None)
@@ -169,6 +181,7 @@ class NotificationPreferenceView(APIView):
         pref, _ = NotificationPreference.objects.get_or_create(guardian=guardian)
         return pref
 
+    @extend_schema(responses={200: NotificationPreferenceSerializer})
     def get(self, request):
         pref = self.get_object()
         if not pref:
@@ -176,6 +189,10 @@ class NotificationPreferenceView(APIView):
         serializer = NotificationPreferenceSerializer(pref)
         return Response(serializer.data)
 
+    @extend_schema(
+        request=NotificationPreferenceSerializer,
+        responses={200: NotificationPreferenceSerializer},
+    )
     def patch(self, request):
         pref = self.get_object()
         if not pref:

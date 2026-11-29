@@ -2,7 +2,8 @@ import phonenumbers
 from django.contrib.auth import login, logout
 from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
-from rest_framework import permissions, response, status, views
+from drf_spectacular.utils import extend_schema
+from rest_framework import permissions, response, serializers, status, views
 from rest_framework.throttling import AnonRateThrottle
 
 from .models import User
@@ -16,10 +17,15 @@ from .serializers import (
 
 
 class OTPRequestThrottle(AnonRateThrottle):
-    rate = '5/hour'
+    rate = "5/hour"
+
 
 class LoginThrottle(AnonRateThrottle):
-    rate = '10/hour'
+    rate = "10/hour"
+
+
+class DetailSerializer(serializers.Serializer):
+    detail = serializers.CharField()
 
 
 def normalize_phone(phone: str) -> str:
@@ -35,7 +41,9 @@ def normalize_phone(phone: str) -> str:
 class RequestOTPView(views.APIView):
     permission_classes = [permissions.AllowAny]
     throttle_classes = [OTPRequestThrottle]
+    serializer_class = OTPRequestSerializer
 
+    @extend_schema(request=OTPRequestSerializer, responses={200: DetailSerializer})
     def post(self, request):
         serializer = OTPRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -51,7 +59,9 @@ class RequestOTPView(views.APIView):
 class VerifyOTPView(views.APIView):
     permission_classes = [permissions.AllowAny]
     throttle_classes = [LoginThrottle]
+    serializer_class = OTPVerifySerializer
 
+    @extend_schema(request=OTPVerifySerializer, responses={200: UserSerializer})
     def post(self, request):
         serializer = OTPVerifySerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -62,7 +72,7 @@ class VerifyOTPView(views.APIView):
         if not OTPService.verify(phone, otp):
             return response.Response(
                 {"detail": "Invalid or expired OTP."},
-                status=status.HTTP_400_BAD_REQUEST
+                status=status.HTTP_400_BAD_REQUEST,
             )
 
         # Log the user in if they exist
@@ -70,23 +80,27 @@ class VerifyOTPView(views.APIView):
             user = User.objects.get(phone=phone)
             login(request, user)
 
-            # Log audit
             from .services import log_audit_event
-            log_audit_event(actor=user, action="OTP_LOGIN", ip_address=request.META.get('REMOTE_ADDR'))
+
+            log_audit_event(
+                actor=user, action="OTP_LOGIN", ip_address=request.META.get("REMOTE_ADDR")
+            )
 
             return response.Response(UserSerializer(user).data)
         except User.DoesNotExist:
             return response.Response(
                 {"detail": "Phone number verified, but no account exists."},
-                status=status.HTTP_404_NOT_FOUND
+                status=status.HTTP_404_NOT_FOUND,
             )
 
 
 class LoginView(views.APIView):
     permission_classes = [permissions.AllowAny]
     throttle_classes = [LoginThrottle]
+    serializer_class = LoginSerializer
 
     @method_decorator(ensure_csrf_cookie)
+    @extend_schema(request=LoginSerializer, responses={200: UserSerializer})
     def post(self, request):
         serializer = LoginSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -95,14 +109,19 @@ class LoginView(views.APIView):
         login(request, user)
 
         from .services import log_audit_event
-        log_audit_event(actor=user, action="PASSWORD_LOGIN", ip_address=request.META.get('REMOTE_ADDR'))
+
+        log_audit_event(
+            actor=user, action="PASSWORD_LOGIN", ip_address=request.META.get("REMOTE_ADDR")
+        )
 
         return response.Response(UserSerializer(user).data)
 
 
 class LogoutView(views.APIView):
     permission_classes = [permissions.IsAuthenticated]
+    serializer_class = DetailSerializer
 
+    @extend_schema(request=None, responses={204: None})
     def post(self, request):
         logout(request)
         return response.Response(status=status.HTTP_204_NO_CONTENT)
@@ -110,14 +129,18 @@ class LogoutView(views.APIView):
 
 class MeView(views.APIView):
     permission_classes = [permissions.IsAuthenticated]
+    serializer_class = UserSerializer
 
+    @extend_schema(responses={200: UserSerializer})
     def get(self, request):
         return response.Response(UserSerializer(request.user).data)
 
 
 class CSRFView(views.APIView):
     permission_classes = [permissions.AllowAny]
+    serializer_class = DetailSerializer
 
     @method_decorator(ensure_csrf_cookie)
+    @extend_schema(responses={200: DetailSerializer})
     def get(self, request):
         return response.Response({"detail": "CSRF cookie set"})

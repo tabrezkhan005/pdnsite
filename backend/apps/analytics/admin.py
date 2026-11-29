@@ -1,2 +1,1 @@
-from django.contrib import admin  # noqa: F401
-
+"""Analytics admin — Phase 6 stub (no models registered yet)."""

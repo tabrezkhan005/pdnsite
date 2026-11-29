@@ -38,7 +38,8 @@ def test_issue_certificate_requires_admin_role_not_is_staff(client, setup_data):
     with patch("apps.academics.services_certificates.issue_certificate") as mock_issue:
         mock_cert = MagicMock()
         mock_cert.id = uuid.uuid4()
-        mock_cert.pdf_file.url = "/media/certificates/dummy.pdf"
+        mock_cert.certificate_number = "PDN-2026-0099"
+        mock_cert.pdf_file = MagicMock(url="/media/certificates/dummy.pdf")
         mock_issue.return_value = mock_cert
         resp = client.post(
             url,
@@ -58,6 +59,8 @@ def test_public_certificate_verify_hides_name_and_is_uniform(client, setup_data,
         student=student,
         course=course,
         issue_date=datetime.date.today(),
+        certificate_number="PDN-SEC-0001",
+        verification_token="verify-token-sec-0001",
     )
 
     url = reverse("verify-certificate", kwargs={"certificate_id": str(cert.id)})
@@ -101,6 +104,8 @@ def test_public_certificate_can_show_name_when_setting_on(client, setup_data, se
         student=setup_data["student"],
         course=setup_data["course"],
         issue_date=datetime.date.today(),
+        certificate_number="PDN-SEC-0002",
+        verification_token="verify-token-sec-0002",
     )
     url = reverse("verify-certificate", kwargs={"certificate_id": str(cert.id)})
     data = client.get(url).json()

@@ -98,8 +98,7 @@ LOCAL_APPS = [
     "apps.fees",
     "apps.communications",
     "apps.content",
-    "apps.certificates",
-    "apps.analytics",
+    "apps.analytics",  # Phase 6 stub — intentionally empty
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -273,6 +272,10 @@ SPECTACULAR_SETTINGS = {
     "DESCRIPTION": "API for the PDN website and student portal.",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Canonical surface only; unversioned aliases stay mounted for one release
+    # but are omitted from the published schema.
+    "SCHEMA_PATH_PREFIX": r"/api/v1/",
+    "PREPROCESSING_HOOKS": ["config.spectacular.filter_v1_endpoints"],
 }
 
 # ---------------------------------------------------------------------------

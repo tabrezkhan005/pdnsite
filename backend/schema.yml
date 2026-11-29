@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: API for the PDN website and student portal.
 paths:
-  /api/academics/branches/:
+  /api/v1/academics/branches/:
     get:
       operationId: academics_branches_list
       description: Public API to list and retrieve active branches.
@@ -27,7 +27,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedBranchList'
           description: ''
-  /api/academics/branches/{slug}/:
+  /api/v1/academics/branches/{slug}/:
     get:
       operationId: academics_branches_retrieve
       description: Public API to list and retrieve active branches.
@@ -49,7 +49,62 @@ paths:
               schema:
                 $ref: '#/components/schemas/Branch'
           description: ''
-  /api/academics/courses/:
+  /api/v1/academics/certificates/{certificate_id}/verify/:
+    get:
+      operationId: academics_certificates_verify_retrieve
+      description: |-
+        Public API to verify a certificate by UUID id or verification_token.
+        No student name by default; identical envelope for unknown tokens.
+      parameters:
+      - in: path
+        name: certificate_id
+        schema:
+          type: string
+        description: Certificate UUID or verification token
+        required: true
+      tags:
+      - academics
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PublicCertificate'
+          description: ''
+  /api/v1/academics/certificates/issue/:
+    post:
+      operationId: academics_certificates_issue_create
+      description: |-
+        POST /api/v1/academics/certificates/issue/
+        Body: {"student_id": "...", "course_id": "...", "level_id": "..."}
+        Requires ADMIN role (not Django is_staff).
+      tags:
+      - academics
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueCertificate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/IssueCertificate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/IssueCertificate'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueCertificateResponse'
+          description: ''
+  /api/v1/academics/courses/:
     get:
       operationId: academics_courses_list
       description: Public API to list and retrieve active courses.
@@ -72,7 +127,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedCourseList'
           description: ''
-  /api/academics/courses/{slug}/:
+  /api/v1/academics/courses/{slug}/:
     get:
       operationId: academics_courses_retrieve
       description: Public API to list and retrieve active courses.
@@ -94,7 +149,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Course'
           description: ''
-  /api/academics/faculty/:
+  /api/v1/academics/faculty/:
     get:
       operationId: academics_faculty_list
       description: Public API to list and retrieve active faculty members.
@@ -117,7 +172,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedFacultyList'
           description: ''
-  /api/academics/faculty/{id}/:
+  /api/v1/academics/faculty/{id}/:
     get:
       operationId: academics_faculty_retrieve
       description: Public API to list and retrieve active faculty members.
@@ -141,14 +196,370 @@ paths:
               schema:
                 $ref: '#/components/schemas/Faculty'
           description: ''
-  /api/certificates/verify/:
+  /api/v1/attendance/leaves/:
     get:
-      operationId: certificates_verify_retrieve
-      description: |-
-        Public API to verify a certificate by its code.
-        GET /api/certificates/verify/?code=XYZ
+      operationId: attendance_leaves_list
+      description: Leave requests endpoints.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
       tags:
-      - certificates
+      - attendance
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedLeaveRequestList'
+          description: ''
+    post:
+      operationId: attendance_leaves_create
+      description: Leave requests endpoints.
+      tags:
+      - attendance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+          description: ''
+  /api/v1/attendance/leaves/{id}/:
+    get:
+      operationId: attendance_leaves_retrieve
+      description: Leave requests endpoints.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - attendance
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+          description: ''
+    put:
+      operationId: attendance_leaves_update
+      description: Leave requests endpoints.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - attendance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+          description: ''
+    patch:
+      operationId: attendance_leaves_partial_update
+      description: Leave requests endpoints.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - attendance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedLeaveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedLeaveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedLeaveRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+          description: ''
+    delete:
+      operationId: attendance_leaves_destroy
+      description: Leave requests endpoints.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - attendance
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/attendance/leaves/{id}/approve/:
+    post:
+      operationId: attendance_leaves_approve_create
+      description: Leave requests endpoints.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - attendance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+          description: ''
+  /api/v1/attendance/leaves/{id}/reject/:
+    post:
+      operationId: attendance_leaves_reject_create
+      description: Leave requests endpoints.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - attendance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/LeaveRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+          description: ''
+  /api/v1/attendance/sessions/:
+    get:
+      operationId: attendance_sessions_list
+      description: List sessions scoped to user role.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - attendance
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedSessionList'
+          description: ''
+  /api/v1/attendance/sessions/{id}/:
+    get:
+      operationId: attendance_sessions_retrieve
+      description: List sessions scoped to user role.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - attendance
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/attendance/sessions/{id}/bulk_mark/:
+    post:
+      operationId: attendance_sessions_bulk_mark_create
+      description: List sessions scoped to user role.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - attendance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Session'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Session'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Session'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/attendance/sessions/{id}/join/:
+    post:
+      operationId: attendance_sessions_join_create
+      description: POST /api/v1/attendance/sessions/{id}/join/
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - attendance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinSessionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JoinSessionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JoinSessionRequest'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingUrl'
+          description: ''
+  /api/v1/attendance/sessions/{id}/roster/:
+    get:
+      operationId: attendance_sessions_roster_retrieve
+      description: List sessions scoped to user role.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - attendance
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Session'
+          description: ''
+  /api/v1/attendance/summary/:
+    get:
+      operationId: attendance_summary_retrieve
+      description: GET /api/v1/attendance/summary/?student_id=xxx
+      tags:
+      - attendance
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceSummary'
+          description: ''
+  /api/v1/auth/csrf/:
+    get:
+      operationId: auth_csrf_retrieve
+      tags:
+      - auth
       security:
       - cookieAuth: []
       - {}
@@ -157,9 +568,375 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CertificateVerification'
+                $ref: '#/components/schemas/Detail'
           description: ''
-  /api/communications/contact/:
+  /api/v1/auth/login/:
+    post:
+      operationId: auth_login_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Login'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Login'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Login'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/me/:
+    get:
+      operationId: auth_me_retrieve
+      tags:
+      - auth
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/auth/request-otp/:
+    post:
+      operationId: auth_request_otp_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OTPRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OTPRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OTPRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Detail'
+          description: ''
+  /api/v1/auth/verify-otp/:
+    post:
+      operationId: auth_verify_otp_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OTPVerify'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/OTPVerify'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/OTPVerify'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+          description: ''
+  /api/v1/communications/broadcasts/:
+    get:
+      operationId: communications_broadcasts_list
+      description: API for managing broadcasts.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - communications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedBroadcastList'
+          description: ''
+    post:
+      operationId: communications_broadcasts_create
+      description: API for managing broadcasts.
+      tags:
+      - communications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Broadcast'
+          description: ''
+  /api/v1/communications/broadcasts/{id}/:
+    get:
+      operationId: communications_broadcasts_retrieve
+      description: API for managing broadcasts.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this broadcast.
+        required: true
+      tags:
+      - communications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Broadcast'
+          description: ''
+    put:
+      operationId: communications_broadcasts_update
+      description: API for managing broadcasts.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this broadcast.
+        required: true
+      tags:
+      - communications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Broadcast'
+          description: ''
+    patch:
+      operationId: communications_broadcasts_partial_update
+      description: API for managing broadcasts.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this broadcast.
+        required: true
+      tags:
+      - communications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBroadcast'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBroadcast'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBroadcast'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Broadcast'
+          description: ''
+    delete:
+      operationId: communications_broadcasts_destroy
+      description: API for managing broadcasts.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this broadcast.
+        required: true
+      tags:
+      - communications
+      security:
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/communications/broadcasts/{id}/cancel/:
+    post:
+      operationId: communications_broadcasts_cancel_create
+      description: API for managing broadcasts.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this broadcast.
+        required: true
+      tags:
+      - communications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Broadcast'
+          description: ''
+  /api/v1/communications/broadcasts/{id}/confirm/:
+    post:
+      operationId: communications_broadcasts_confirm_create
+      description: API for managing broadcasts.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this broadcast.
+        required: true
+      tags:
+      - communications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Broadcast'
+          description: ''
+  /api/v1/communications/broadcasts/{id}/preview/:
+    post:
+      operationId: communications_broadcasts_preview_create
+      description: API for managing broadcasts.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this broadcast.
+        required: true
+      tags:
+      - communications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Broadcast'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Broadcast'
+          description: ''
+  /api/v1/communications/contact/:
     post:
       operationId: communications_contact_create
       description: Public API to submit contact messages.
@@ -187,7 +964,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContactMessage'
           description: ''
-  /api/communications/enquiries/:
+  /api/v1/communications/enquiries/:
     post:
       operationId: communications_enquiries_create
       description: Public API to submit admission enquiries.
@@ -215,7 +992,77 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdmissionEnquiry'
           description: ''
-  /api/content/events/:
+  /api/v1/communications/join-link/:
+    post:
+      operationId: communications_join_link_create
+      description: |-
+        POST /api/v1/communications/join-link/
+        Body: {"token": "..."}
+        Verifies the token, logs the session join, and returns the meeting URL.
+      tags:
+      - communications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/JoinLinkRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/JoinLinkRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/JoinLinkRequest'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/JoinLinkResponse'
+          description: ''
+  /api/v1/communications/preferences/:
+    get:
+      operationId: communications_preferences_retrieve
+      description: GET/PATCH notification preferences for the authenticated guardian.
+      tags:
+      - communications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreference'
+          description: ''
+    patch:
+      operationId: communications_preferences_partial_update
+      description: GET/PATCH notification preferences for the authenticated guardian.
+      tags:
+      - communications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationPreference'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationPreference'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedNotificationPreference'
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPreference'
+          description: ''
+  /api/v1/content/events/:
     get:
       operationId: content_events_list
       description: Public API to list and retrieve published events.
@@ -238,7 +1085,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedEventList'
           description: ''
-  /api/content/events/{slug}/:
+  /api/v1/content/events/{slug}/:
     get:
       operationId: content_events_retrieve
       description: Public API to list and retrieve published events.
@@ -260,7 +1107,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Event'
           description: ''
-  /api/content/gallery/:
+  /api/v1/content/gallery/:
     get:
       operationId: content_gallery_list
       description: Public API to list and retrieve published gallery items.
@@ -283,7 +1130,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedGalleryItemList'
           description: ''
-  /api/content/gallery/{id}/:
+  /api/v1/content/gallery/{id}/:
     get:
       operationId: content_gallery_retrieve
       description: Public API to list and retrieve published gallery items.
@@ -307,7 +1154,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/GalleryItem'
           description: ''
-  /api/content/pages/:
+  /api/v1/content/pages/:
     get:
       operationId: content_pages_list
       description: Public API to list and retrieve published pages.
@@ -330,7 +1177,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedPageList'
           description: ''
-  /api/content/pages/{slug}/:
+  /api/v1/content/pages/{slug}/:
     get:
       operationId: content_pages_retrieve
       description: Public API to list and retrieve published pages.
@@ -352,7 +1199,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/Page'
           description: ''
-  /api/content/testimonials/:
+  /api/v1/content/testimonials/:
     get:
       operationId: content_testimonials_list
       description: Public API to list and retrieve published testimonials.
@@ -375,7 +1222,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedTestimonialList'
           description: ''
-  /api/content/testimonials/{id}/:
+  /api/v1/content/testimonials/{id}/:
     get:
       operationId: content_testimonials_retrieve
       description: Public API to list and retrieve published testimonials.
@@ -398,6 +1245,210 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Testimonial'
+          description: ''
+  /api/v1/payments/{id}/refund/:
+    post:
+      operationId: payments_refund_create
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this payment.
+        required: true
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Payment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Payment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Payment'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/payments/{id}/status/:
+    get:
+      operationId: payments_status_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+          format: uuid
+        description: A UUID string identifying this payment.
+        required: true
+      tags:
+      - payments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/payments/invoices/:
+    get:
+      operationId: payments_invoices_list
+      description: GET /api/v1/payments/invoices/
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - payments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedInvoiceList'
+          description: ''
+  /api/v1/payments/invoices/{id}/:
+    get:
+      operationId: payments_invoices_retrieve
+      description: GET /api/v1/payments/invoices/
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - payments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invoice'
+          description: ''
+  /api/v1/payments/orders/:
+    post:
+      operationId: payments_orders_create
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Payment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Payment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Payment'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/payments/orders/confirm/:
+    post:
+      operationId: payments_orders_confirm_create
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Payment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Payment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Payment'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/payments/reconciliation/:
+    get:
+      operationId: payments_reconciliation_retrieve
+      tags:
+      - payments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+    post:
+      operationId: payments_reconciliation_create
+      tags:
+      - payments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Payment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Payment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Payment'
+        required: true
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+          description: ''
+  /api/v1/payments/statements/:
+    get:
+      operationId: payments_statements_retrieve
+      tags:
+      - payments
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
           description: ''
 components:
   schemas:
@@ -422,9 +1473,26 @@ components:
           maxLength: 255
         message:
           type: string
+        website:
+          type: string
+          writeOnly: true
+          default: ''
       required:
       - phone
       - student_name
+    AttendanceSummary:
+      type: object
+      properties:
+        present:
+          type: integer
+        absent:
+          type: integer
+        late:
+          type: integer
+        excused:
+          type: integer
+        total:
+          type: integer
     Branch:
       type: object
       properties:
@@ -463,32 +1531,67 @@ components:
       - name
       - phone
       - slug
-    CertificateVerification:
+    Broadcast:
       type: object
       properties:
-        verification_code:
+        id:
           type: string
-          maxLength: 50
-        student_name:
-          type: string
-          maxLength: 255
-        course_name:
+          format: uuid
+          readOnly: true
+        name:
           type: string
           maxLength: 255
-        issue_date:
+        template:
           type: string
-          format: date
-        grade:
+          format: uuid
+        audience_filter:
+          description: Filter criteria for audience
+        status:
+          allOf:
+          - $ref: '#/components/schemas/BroadcastStatusEnum'
+          readOnly: true
+        preview_count:
+          type: integer
+          readOnly: true
+        preview_cost_paise:
+          type: integer
+          readOnly: true
+        sent_count:
+          type: integer
+          readOnly: true
+        failed_count:
+          type: integer
+          readOnly: true
+        created_at:
           type: string
-          maxLength: 50
-        pdf_file:
-          type: string
-          format: uri
-          nullable: true
+          format: date-time
+          readOnly: true
       required:
-      - course_name
-      - issue_date
-      - student_name
+      - created_at
+      - failed_count
+      - id
+      - name
+      - preview_cost_paise
+      - preview_count
+      - sent_count
+      - status
+      - template
+    BroadcastStatusEnum:
+      enum:
+      - DRAFT
+      - PREVIEWING
+      - PREVIEWED
+      - SENDING
+      - COMPLETED
+      - CANCELLED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `PREVIEWING` - Previewing
+        * `PREVIEWED` - Previewed
+        * `SENDING` - Sending
+        * `COMPLETED` - Completed
+        * `CANCELLED` - Cancelled
     ContactMessage:
       type: object
       properties:
@@ -507,6 +1610,10 @@ components:
           maxLength: 255
         message:
           type: string
+        website:
+          type: string
+          writeOnly: true
+          default: ''
       required:
       - email
       - message
@@ -555,6 +1662,13 @@ components:
       - id
       - slug
       - title
+    Detail:
+      type: object
+      properties:
+        detail:
+          type: string
+      required:
+      - detail
     Event:
       type: object
       properties:
@@ -642,6 +1756,315 @@ components:
       - id
       - image
       - title
+    Invoice:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_deleted:
+          type: boolean
+        deleted_at:
+          type: string
+          format: date-time
+          nullable: true
+        invoice_number:
+          type: string
+          maxLength: 50
+        period_start:
+          type: string
+          format: date
+          nullable: true
+        period_end:
+          type: string
+          format: date
+          nullable: true
+        issue_date:
+          type: string
+          format: date
+          nullable: true
+        due_date:
+          type: string
+          format: date
+          nullable: true
+        status:
+          $ref: '#/components/schemas/InvoiceStatusEnum'
+        subtotal_paise:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        discount_paise:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        tax_paise:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        late_fee_paise:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        total_paise:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        paid_paise:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        balance_paise:
+          type: integer
+          maximum: 2147483647
+          minimum: -2147483648
+        student:
+          type: string
+          format: uuid
+        guardian:
+          type: string
+          format: uuid
+        fee_plan:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - created_at
+      - fee_plan
+      - guardian
+      - id
+      - period_end
+      - period_start
+      - student
+      - updated_at
+    InvoiceStatusEnum:
+      enum:
+      - DRAFT
+      - ISSUED
+      - PARTIALLY_PAID
+      - PAID
+      - OVERDUE
+      - CANCELLED
+      - VOID
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `ISSUED` - Issued
+        * `PARTIALLY_PAID` - Partially Paid
+        * `PAID` - Paid
+        * `OVERDUE` - Overdue
+        * `CANCELLED` - Cancelled
+        * `VOID` - Void
+    IssueCertificate:
+      type: object
+      properties:
+        student_id:
+          type: string
+          format: uuid
+        course_id:
+          type: string
+          format: uuid
+        level_id:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - course_id
+      - student_id
+    IssueCertificateResponse:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        certificate_number:
+          type: string
+        pdf_url:
+          type: string
+          format: uri
+          nullable: true
+      required:
+      - certificate_number
+      - id
+      - pdf_url
+    JoinLinkRequest:
+      type: object
+      properties:
+        token:
+          type: string
+      required:
+      - token
+    JoinLinkResponse:
+      type: object
+      properties:
+        meeting_url:
+          type: string
+          format: uri
+      required:
+      - meeting_url
+    JoinSessionRequest:
+      type: object
+      properties:
+        student_id:
+          type: string
+          format: uuid
+    LeaveRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        student:
+          type: string
+          format: uuid
+        session:
+          type: string
+          format: uuid
+          nullable: true
+        from_date:
+          type: string
+          format: date
+        to_date:
+          type: string
+          format: date
+        reason:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LeaveRequestStatusEnum'
+          readOnly: true
+        requested_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        decided_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - decided_at
+      - decided_by
+      - from_date
+      - id
+      - reason
+      - requested_by
+      - status
+      - student
+      - to_date
+    LeaveRequestStatusEnum:
+      enum:
+      - PENDING
+      - APPROVED
+      - REJECTED
+      type: string
+      description: |-
+        * `PENDING` - Pending
+        * `APPROVED` - Approved
+        * `REJECTED` - Rejected
+    Login:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          writeOnly: true
+      required:
+      - email
+      - password
+    MeetingUrl:
+      type: object
+      properties:
+        meeting_url:
+          type: string
+          format: uri
+      required:
+      - meeting_url
+    MethodEnum:
+      enum:
+      - ONLINE
+      - CASH
+      - CHEQUE
+      - BANK_TRANSFER
+      - UPI_MANUAL
+      type: string
+      description: |-
+        * `ONLINE` - Online
+        * `CASH` - Cash
+        * `CHEQUE` - Cheque
+        * `BANK_TRANSFER` - Bank Transfer
+        * `UPI_MANUAL` - UPI Manual
+    ModeEnum:
+      enum:
+      - OFFLINE
+      - ONLINE
+      - HYBRID
+      type: string
+      description: |-
+        * `OFFLINE` - Offline
+        * `ONLINE` - Online
+        * `HYBRID` - Hybrid
+    NotificationPreference:
+      type: object
+      properties:
+        whatsapp_transactional:
+          type: boolean
+        whatsapp_reminders:
+          type: boolean
+        whatsapp_announcements:
+          type: boolean
+        whatsapp_marketing:
+          type: boolean
+        email_transactional:
+          type: boolean
+        email_reminders:
+          type: boolean
+        email_announcements:
+          type: boolean
+        email_marketing:
+          type: boolean
+    OTPRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          maxLength: 20
+      required:
+      - phone
+    OTPVerify:
+      type: object
+      properties:
+        phone:
+          type: string
+          maxLength: 20
+        otp:
+          type: string
+          maxLength: 6
+      required:
+      - otp
+      - phone
     Page:
       type: object
       properties:
@@ -686,6 +2109,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Branch'
+    PaginatedBroadcastList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Broadcast'
     PaginatedCourseList:
       type: object
       required:
@@ -778,6 +2224,52 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/GalleryItem'
+    PaginatedInvoiceList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Invoice'
+    PaginatedLeaveRequestList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeaveRequest'
     PaginatedPageList:
       type: object
       required:
@@ -801,6 +2293,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Page'
+    PaginatedSessionList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/Session'
     PaginatedTestimonialList:
       type: object
       required:
@@ -824,6 +2339,277 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Testimonial'
+    PatchedBroadcast:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        template:
+          type: string
+          format: uuid
+        audience_filter:
+          description: Filter criteria for audience
+        status:
+          allOf:
+          - $ref: '#/components/schemas/BroadcastStatusEnum'
+          readOnly: true
+        preview_count:
+          type: integer
+          readOnly: true
+        preview_cost_paise:
+          type: integer
+          readOnly: true
+        sent_count:
+          type: integer
+          readOnly: true
+        failed_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedLeaveRequest:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        student:
+          type: string
+          format: uuid
+        session:
+          type: string
+          format: uuid
+          nullable: true
+        from_date:
+          type: string
+          format: date
+        to_date:
+          type: string
+          format: date
+        reason:
+          type: string
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LeaveRequestStatusEnum'
+          readOnly: true
+        requested_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        decided_by:
+          type: string
+          format: uuid
+          readOnly: true
+          nullable: true
+        decided_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedNotificationPreference:
+      type: object
+      properties:
+        whatsapp_transactional:
+          type: boolean
+        whatsapp_reminders:
+          type: boolean
+        whatsapp_announcements:
+          type: boolean
+        whatsapp_marketing:
+          type: boolean
+        email_transactional:
+          type: boolean
+        email_reminders:
+          type: boolean
+        email_announcements:
+          type: boolean
+        email_marketing:
+          type: boolean
+    Payment:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        amount_paise:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        currency:
+          type: string
+          maxLength: 3
+        method:
+          $ref: '#/components/schemas/MethodEnum'
+        status:
+          $ref: '#/components/schemas/PaymentStatusEnum'
+        razorpay_order_id:
+          type: string
+          nullable: true
+          maxLength: 255
+        razorpay_payment_id:
+          type: string
+          nullable: true
+          maxLength: 255
+        razorpay_signature:
+          type: string
+          maxLength: 255
+        razorpay_method_detail:
+          type: string
+          maxLength: 255
+        failure_reason:
+          type: string
+        captured_at:
+          type: string
+          format: date-time
+          nullable: true
+        refunded_paise:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        reference_note:
+          type: string
+        is_amount_mismatch:
+          type: boolean
+          description: True if webhook amount differs from order amount
+        student:
+          type: string
+          format: uuid
+        recorded_by:
+          type: string
+          format: uuid
+          nullable: true
+      required:
+      - amount_paise
+      - created_at
+      - id
+      - method
+      - student
+      - updated_at
+    PaymentStatusEnum:
+      enum:
+      - CREATED
+      - PENDING
+      - CAPTURED
+      - FAILED
+      - REFUNDED
+      - PARTIALLY_REFUNDED
+      type: string
+      description: |-
+        * `CREATED` - Created
+        * `PENDING` - Pending
+        * `CAPTURED` - Captured
+        * `FAILED` - Failed
+        * `REFUNDED` - Refunded
+        * `PARTIALLY_REFUNDED` - Partially Refunded
+    PublicCertificate:
+      type: object
+      properties:
+        certificate_type:
+          type: string
+          nullable: true
+        title:
+          type: string
+          nullable: true
+        issue_date:
+          type: string
+          format: date
+          nullable: true
+        school_name:
+          type: string
+        status:
+          type: string
+        student_name:
+          type: string
+        certificate_number:
+          type: string
+          nullable: true
+      required:
+      - certificate_type
+      - issue_date
+      - school_name
+      - status
+      - title
+    RoleEnum:
+      enum:
+      - ADMIN
+      - STAFF
+      - STUDENT
+      - GUARDIAN
+      type: string
+      description: |-
+        * `ADMIN` - Admin
+        * `STAFF` - Staff
+        * `STUDENT` - Student
+        * `GUARDIAN` - Guardian
+    Session:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        batch:
+          type: string
+          format: uuid
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        mode:
+          $ref: '#/components/schemas/ModeEnum'
+        meeting_url:
+          type: string
+          format: uri
+          maxLength: 200
+        status:
+          $ref: '#/components/schemas/SessionStatusEnum'
+        cancellation_reason:
+          type: string
+          maxLength: 255
+        notes:
+          type: string
+        is_makeup:
+          type: boolean
+      required:
+      - batch
+      - ends_at
+      - id
+      - mode
+      - starts_at
+    SessionStatusEnum:
+      enum:
+      - SCHEDULED
+      - CANCELLED
+      - COMPLETED
+      type: string
+      description: |-
+        * `SCHEDULED` - Scheduled
+        * `CANCELLED` - Cancelled
+        * `COMPLETED` - Completed
     Testimonial:
       type: object
       properties:
@@ -861,6 +2647,40 @@ components:
       - id
       - student_name
       - text
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        username:
+          type: string
+          description: Required. 150 characters or fewer. Letters, digits and @/./+/-/_
+            only.
+          pattern: ^[\w.@+-]+$
+          maxLength: 150
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          title: Email address
+          maxLength: 254
+        phone:
+          type: string
+          nullable: true
+          description: Phone number with country code, e.g. +919876543210
+          maxLength: 15
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+      required:
+      - id
+      - username
   securitySchemes:
     cookieAuth:
       type: apiKey
