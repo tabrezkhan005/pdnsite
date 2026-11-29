@@ -9,13 +9,31 @@ from .gateways import get_gateway
 from .models import Allocation, Invoice, Payment, PaymentEvent
 
 
-def create_payment_order(student, amount_paise, invoice_ids=None):
+def create_payment_order(student, invoice_ids, amount_paise=None):
     """
     Creates a Payment record and corresponding Razorpay Order.
+
+    Amount is always derived/validated server-side from invoice balances.
+    invoice_ids are required. If amount_paise is omitted, pay the full balance.
     """
-    if invoice_ids:
-        invoices = Invoice.objects.filter(id__in=invoice_ids, student=student)
-        total_balance = sum(inv.balance_paise for inv in invoices)
+    if not invoice_ids:
+        raise ValueError("invoice_ids are required")
+
+    invoice_id_list = list(invoice_ids)
+    invoices = list(Invoice.objects.filter(id__in=invoice_id_list, student=student))
+    if len(invoices) != len({str(i) for i in invoice_id_list}):
+        raise ValueError("One or more invoice_ids are invalid for this student")
+
+    total_balance = sum(inv.balance_paise for inv in invoices)
+    if total_balance <= 0:
+        raise ValueError("Selected invoices have no outstanding balance")
+
+    if amount_paise is None:
+        amount_paise = total_balance
+    else:
+        amount_paise = int(amount_paise)
+        if amount_paise <= 0:
+            raise ValueError("amount_paise must be positive")
         if amount_paise > total_balance:
             raise ValueError("Payment amount cannot exceed total invoice balance.")
 
@@ -24,20 +42,19 @@ def create_payment_order(student, amount_paise, invoice_ids=None):
             student=student,
             amount_paise=amount_paise,
             method=Payment.Method.ONLINE,
-            status=Payment.Status.CREATED
+            status=Payment.Status.CREATED,
         )
 
         gateway = get_gateway()
-        # Create RZP Order
         receipt_ref = f"PDN_PAY_{payment.id}"
         order_id = gateway.create_order(
             amount_paise=amount_paise,
             receipt_ref=receipt_ref,
-            notes={"payment_id": str(payment.id)}
+            notes={"payment_id": str(payment.id)},
         )
 
         payment.razorpay_order_id = order_id
-        payment.save(update_fields=['razorpay_order_id'])
+        payment.save(update_fields=["razorpay_order_id"])
 
     return payment
 

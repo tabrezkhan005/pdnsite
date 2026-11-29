@@ -78,27 +78,28 @@ def test_certificate_verification(client, setup_data):
 
     assert response.status_code == 200
     data = response.json()
-    assert data["student_name"] == student.full_name
-    assert data["course"] == course.title
+    assert "student_name" not in data
+    assert data["title"] == course.title
     assert data["status"] == "VERIFIED"
+    assert response["X-Robots-Tag"] == "noindex, nofollow"
 
-    # Test invalid UUID
+    # Invalid UUID → same INVALID envelope (no enumeration)
     url_invalid = reverse("verify-certificate", kwargs={"certificate_id": "invalid-uuid"})
     response_invalid = client.get(url_invalid)
-    assert response_invalid.status_code == 400
+    assert response_invalid.status_code == 200
+    assert response_invalid.json()["status"] == "INVALID"
 
 @pytest.mark.django_db
 def test_issue_certificate(client, setup_data):
     student = setup_data["student"]
     course = setup_data["course"]
-    staff = setup_data["staff"]
-
-    staff.user.is_staff = True
-    staff.user.save()
-    client.force_login(staff.user)
 
     from django.urls import reverse
 
+    from apps.accounts.models import User
+
+    admin = User.objects.create_user(username="cert_admin", role=User.Role.ADMIN)
+    client.force_login(admin)
 
     url = reverse("issue-certificate")
 

@@ -4,6 +4,7 @@ from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 
 from apps.accounts.models import StudentProfile
+from apps.accounts.permissions import can_access_payment, can_create_online_payment_order
 from apps.accounts.scopes import scope_students
 
 from .gateways import get_gateway
@@ -33,8 +34,9 @@ class InvoiceViewSet(viewsets.ReadOnlyModelViewSet):
         if user.role == "ADMIN":
             return Invoice.objects.all()
 
+        # Teachers see no fee data. Staff with can_record_payments may list for offline recording.
         if user.role == "STAFF":
-            if hasattr(user, 'staff_profile') and user.staff_profile.can_record_payments:
+            if hasattr(user, "staff_profile") and user.staff_profile.can_record_payments:
                 return Invoice.objects.filter(student__branch=user.staff_profile.branch)
             return Invoice.objects.none()
 
@@ -49,7 +51,9 @@ class PaymentViewSet(viewsets.GenericViewSet):
         user = self.request.user
         if user.role == "ADMIN":
             return Payment.objects.all()
-
+        # Teachers see no fee/payment data unless they are the payer (they never are).
+        if user.role == "STAFF":
+            return Payment.objects.none()
         students = scope_students(StudentProfile.objects.all(), user)
         return Payment.objects.filter(student__in=students)
 
@@ -58,20 +62,25 @@ class PaymentViewSet(viewsets.GenericViewSet):
         """
         POST /api/v1/payments/orders/
         """
-        amount_paise = request.data.get("amount_paise")
-        invoice_ids = request.data.get("invoice_ids", [])
+        invoice_ids = request.data.get("invoice_ids")
         student_id = request.data.get("student_id")
+        amount_paise = request.data.get("amount_paise", None)
 
-        if not amount_paise or not student_id:
-            return Response({"error": "amount_paise and student_id are required"}, status=400)
+        if not student_id:
+            return Response({"error": "student_id is required"}, status=400)
+        if not invoice_ids:
+            return Response({"error": "invoice_ids are required"}, status=400)
 
-        students = scope_students(StudentProfile.objects.all(), request.user)
-        student = students.filter(id=student_id).first()
-        if not student:
+        student = StudentProfile.objects.filter(id=student_id).first()
+        if not student or not can_create_online_payment_order(request.user, student):
             return Response({"error": "Invalid student"}, status=403)
 
         try:
-            payment = create_payment_order(student, int(amount_paise), invoice_ids)
+            payment = create_payment_order(
+                student,
+                invoice_ids,
+                amount_paise=amount_paise,
+            )
             return Response({
                 "id": payment.id,
                 "razorpay_order_id": payment.razorpay_order_id,
@@ -92,6 +101,10 @@ class PaymentViewSet(viewsets.GenericViewSet):
 
         if not all([razorpay_order_id, razorpay_payment_id, razorpay_signature]):
             return Response({"error": "Missing signature parameters"}, status=400)
+
+        payment = Payment.objects.filter(razorpay_order_id=razorpay_order_id).first()
+        if not payment or not can_access_payment(request.user, payment):
+            return Response({"error": "Not found"}, status=404)
 
         gateway = get_gateway()
         if gateway.verify_checkout_signature(razorpay_order_id, razorpay_payment_id, razorpay_signature):

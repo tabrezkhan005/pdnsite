@@ -34,10 +34,12 @@ STORAGES = {
 # ---------------------------------------------------------------------------
 # Throttle rates — relaxed for development
 # ---------------------------------------------------------------------------
-REST_FRAMEWORK_OVERRIDE = {
-    "DEFAULT_THROTTLE_RATES": {
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"].update(  # noqa: F405
+    {
         "anon": "600/minute",
         "user": "1200/minute",
-    },
-}
-REST_FRAMEWORK.update(REST_FRAMEWORK_OVERRIDE)  # noqa: F405
+        # Keep dedicated public-form scopes tight even in local/dev.
+        "enquiry": "10/hour",
+        "contact": "10/hour",
+    }
+)

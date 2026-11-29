@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from apps.academics.models import ClassSession
 from apps.accounts.models import StudentProfile
+from apps.accounts.permissions import IsAdmin
 from apps.accounts.scopes import scope_students
 from apps.attendance.services import join_session
 
@@ -17,6 +18,7 @@ from .serializers import (
     ContactMessageSerializer,
 )
 from .services_broadcast import cancel_broadcast, confirm_broadcast, preview_broadcast
+from .throttles import ContactRateThrottle, EnquiryRateThrottle
 
 
 class AdmissionEnquiryViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
@@ -25,6 +27,17 @@ class AdmissionEnquiryViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     queryset = AdmissionEnquiry.objects.all()
     serializer_class = AdmissionEnquirySerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [EnquiryRateThrottle]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        # Honeypot may return an unsaved instance — still respond 201.
+        instance = serializer.save()
+        if instance.pk is None:
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
 
 class ContactMessageViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
@@ -33,6 +46,16 @@ class ContactMessageViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
     queryset = ContactMessage.objects.all()
     serializer_class = ContactMessageSerializer
     permission_classes = [permissions.AllowAny]
+    throttle_classes = [ContactRateThrottle]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        instance = serializer.save()
+        if instance.pk is None:
+            return Response(serializer.data, status=status.HTTP_201_CREATED)
+        headers = self.get_success_headers(serializer.data)
+        return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
 
 
 class TrackedJoinLinkView(APIView):
@@ -81,7 +104,7 @@ class BroadcastViewSet(viewsets.ModelViewSet):
 
     queryset = Broadcast.objects.all()
     serializer_class = BroadcastSerializer
-    permission_classes = [permissions.IsAdminUser]
+    permission_classes = [IsAdmin]
 
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)

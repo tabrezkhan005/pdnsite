@@ -8,33 +8,8 @@ from django.conf import settings
 from django.urls import reverse
 from rest_framework.test import APIClient
 
-from apps.accounts.models import User
 from apps.fees.models import Allocation, Invoice, Payment, PaymentEvent
 
-
-@pytest.fixture
-def payment_setup(fee_setup):
-    invoice = Invoice.objects.create(
-        student=fee_setup["student"],
-        guardian=fee_setup["student"].guardian,
-        fee_plan=fee_setup["plan"],
-        status=Invoice.Status.ISSUED,
-        subtotal_paise=100000,
-        tax_paise=18000,
-        total_paise=118000,
-        balance_paise=118000
-    )
-
-    guardian_user = fee_setup["student"].guardian.user
-    other_guardian = User.objects.create_user(username="other", role=User.Role.GUARDIAN)
-
-    return {
-        "invoice": invoice,
-        "student": fee_setup["student"],
-        "guardian_user": guardian_user,
-        "other_guardian": other_guardian,
-        "admin": fee_setup["admin"]
-    }
 
 def get_valid_signature(body, secret=None):
     if not secret:
@@ -68,6 +43,14 @@ def test_create_order_amount_validation(payment_setup, settings):
     }, format='json')
     assert resp.status_code == 200
     assert resp.data["amount_paise"] == 50000
+
+    # 2b. Full balance when amount omitted
+    resp = client.post(reverse("payment-create-order"), {
+        "student_id": payment_setup["student"].id,
+        "invoice_ids": [str(payment_setup["invoice"].id)]
+    }, format='json')
+    assert resp.status_code == 200
+    assert resp.data["amount_paise"] == payment_setup["invoice"].balance_paise
 
     # 3. Permissions check: other guardian cannot create order
     client.force_authenticate(user=payment_setup["other_guardian"])

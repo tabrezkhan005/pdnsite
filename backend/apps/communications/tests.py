@@ -118,6 +118,8 @@ def test_otp_redaction(recipient_setup):
     msg = Message.objects.get(template_key="otp_delivery")
     assert "123456" not in str(msg.variables)
     assert msg.variables == {}
+    assert "123456" not in msg.idempotency_key
+    assert f"otp_{user.id}_login_" in msg.idempotency_key
 
     from django.core.cache import cache
     sensitive = cache.get(f"sensitive_vars_{msg.id}")

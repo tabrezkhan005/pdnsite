@@ -4,6 +4,9 @@ from .models import AdmissionEnquiry, Broadcast, ContactMessage
 
 
 class AdmissionEnquirySerializer(serializers.ModelSerializer):
+    # Honeypot — not a model field; bots that fill it are silently dropped.
+    website = serializers.CharField(required=False, allow_blank=True, write_only=True, default="")
+
     class Meta:
         model = AdmissionEnquiry
         fields = [
@@ -13,13 +16,26 @@ class AdmissionEnquirySerializer(serializers.ModelSerializer):
             "phone",
             "course_interest",
             "message",
+            "website",
         ]
+
+    def create(self, validated_data):
+        if validated_data.pop("website", ""):
+            return AdmissionEnquiry()
+        return super().create(validated_data)
 
 
 class ContactMessageSerializer(serializers.ModelSerializer):
+    website = serializers.CharField(required=False, allow_blank=True, write_only=True, default="")
+
     class Meta:
         model = ContactMessage
-        fields = ["name", "email", "phone", "subject", "message"]
+        fields = ["name", "email", "phone", "subject", "message", "website"]
+
+    def create(self, validated_data):
+        if validated_data.pop("website", ""):
+            return ContactMessage()
+        return super().create(validated_data)
 
 
 class BroadcastSerializer(serializers.ModelSerializer):

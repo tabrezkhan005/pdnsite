@@ -26,6 +26,8 @@ env = environ.Env(
     CSRF_TRUSTED_ORIGINS=(list, []),
     SENTRY_DSN=(str, ""),
     FRONTEND_URL=(str, "http://localhost:3000"),
+    CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME=(bool, False),
+    SCHOOL_NAME=(str, "Perin Devi Natyalayam"),
 )
 
 # Read .env file if it exists (local dev)
@@ -179,8 +181,14 @@ REST_FRAMEWORK = {
     "DEFAULT_THROTTLE_RATES": {
         "anon": "60/minute",
         "user": "120/minute",
+        "enquiry": "10/hour",
+        "contact": "10/hour",
     },
 }
+
+# Public certificate verification — student names off by default (admin/env toggle).
+CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME = env("CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME")
+SCHOOL_NAME = env("SCHOOL_NAME")
 
 # ---------------------------------------------------------------------------
 # drf-spectacular (OpenAPI)

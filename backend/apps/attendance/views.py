@@ -6,6 +6,7 @@ from rest_framework import permissions, response, status, views, viewsets
 from rest_framework.decorators import action
 
 from apps.academics.models import ClassSession, Enrollment
+from apps.accounts.permissions import IsAdminOrStaff
 from apps.accounts.services import log_audit_event
 
 from .models import Attendance, LeaveRequest
@@ -56,12 +57,28 @@ class SessionViewSet(viewsets.ReadOnlyModelViewSet):
 
     @action(detail=True, methods=['post'])
     def bulk_mark(self, request, pk=None):
-        session = self.get_object()
         user = request.user
+        # Role gate first: only batch teacher or ADMIN may mark. Guardians/students never.
+        is_admin = getattr(user, "role", None) == "ADMIN"
+        is_batch_teacher = (
+            getattr(user, "role", None) == "STAFF"
+            and hasattr(user, "staff_profile")
+        )
+        if not is_admin and not is_batch_teacher:
+            return response.Response(
+                {"detail": "Only the batch teacher or an admin may mark attendance."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        session = self.get_object()
+        if not is_admin and session.batch.teacher_id != user.staff_profile.id:
+            return response.Response(
+                {"detail": "Only the batch teacher or an admin may mark attendance."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
 
         # Edit window: allowed within 48 hours of session end. Admin override ignores this.
         window_end = session.ends_at + timedelta(hours=48)
-        is_admin = user.role == "ADMIN"
 
         if not is_admin and timezone.now() > window_end:
             return response.Response({"detail": "Edit window closed. Contact admin."}, status=status.HTTP_403_FORBIDDEN)
@@ -181,12 +198,9 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
         user = self.request.user
         serializer.save(requested_by=user)
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=['post'], permission_classes=[IsAdminOrStaff])
     def approve(self, request, pk=None):
         user = request.user
-        if user.role not in ["STAFF", "ADMIN"]:
-            return response.Response(status=status.HTTP_403_FORBIDDEN)
-
         leave = self.get_object()
         if leave.status != LeaveRequest.Status.PENDING:
             return response.Response({"detail": "Leave request already decided."}, status=status.HTTP_400_BAD_REQUEST)
@@ -194,12 +208,9 @@ class LeaveRequestViewSet(viewsets.ModelViewSet):
         approve_leave(leave, user)
         return response.Response({"detail": "Leave request approved."})
 
-    @action(detail=True, methods=['post'])
+    @action(detail=True, methods=['post'], permission_classes=[IsAdminOrStaff])
     def reject(self, request, pk=None):
         user = request.user
-        if user.role not in ["STAFF", "ADMIN"]:
-            return response.Response(status=status.HTTP_403_FORBIDDEN)
-
         leave = self.get_object()
         leave.status = LeaveRequest.Status.REJECTED
         leave.decided_by = user

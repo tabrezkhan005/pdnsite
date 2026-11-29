@@ -97,10 +97,12 @@ class FakeGateway(PaymentGateway):
         self.payments = {}
 
     def create_order(self, amount_paise, receipt_ref, notes=None):
-        order_id = f"order_fake_{len(self.orders)+1}"
+        import uuid
+
+        order_id = f"order_fake_{uuid.uuid4().hex}"
         self.orders[order_id] = {
             "amount": amount_paise,
-            "receipt": receipt_ref
+            "receipt": receipt_ref,
         }
         return order_id
 

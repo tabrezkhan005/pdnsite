@@ -79,3 +79,5 @@ Recorded for the `hardening` branch work. These override any conflicting older n
 8. **Public endpoints:** No unnecessary PII (student names off by default on certificate verification).
 9. **Runtime versions:** Python **3.12** and Node **20** are the supported versions in CI, Docker, and Railway.
 10. **Razorpay SDK:** Pin **razorpay==2.0.1** (not 1.4.1). 1.4.x requires `pkg_resources` (setuptools) and breaks on Python 3.12; 2.x uses the same `Client` / `utility.verify_webhook_signature` / `utility.verify_payment_signature` APIs with an HMAC fallback in `fees/gateways.py` for tests.
+11. **API authorization:** Role (`user.role`) is authoritative. Django `is_staff` / DRF `IsAdminUser` must not gate portal APIs. Central classes live in `apps.accounts.permissions`.
+12. **Public certificate verify:** Student names omitted unless `CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME` is explicitly enabled (default off). Unknown tokens return the same envelope as invalid ones; responses send `X-Robots-Tag: noindex, nofollow`.
