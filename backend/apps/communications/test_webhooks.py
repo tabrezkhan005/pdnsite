@@ -48,7 +48,8 @@ def test_whatsapp_webhook_handshake(client):
     assert response.content.decode() == "12345"
 
 @pytest.mark.django_db
-def test_whatsapp_webhook_invalid_signature(client):
+def test_whatsapp_webhook_invalid_signature(client, settings):
+    settings.WHATSAPP_APP_SECRET = "test_secret"
     url = reverse("whatsapp-webhook")
     response = client.post(url, data={"entry": []}, content_type="application/json")
     assert response.status_code == 403

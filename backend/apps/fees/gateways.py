@@ -33,11 +33,11 @@ class RazorpayGateway(PaymentGateway):
     def __init__(self):
         self.client = razorpay.Client(
             auth=(
-                getattr(settings, "RAZORPAY_KEY_ID", ""),
-                getattr(settings, "RAZORPAY_KEY_SECRET", ""),
+                settings.RAZORPAY_KEY_ID,
+                settings.RAZORPAY_KEY_SECRET,
             )
         )
-        self.webhook_secret = getattr(settings, "RAZORPAY_WEBHOOK_SECRET", "")
+        self.webhook_secret = settings.RAZORPAY_WEBHOOK_SECRET
 
     def create_order(self, amount_paise, receipt_ref, notes=None):
         data = {
@@ -169,7 +169,7 @@ def reset_fake_gateway():
 
 def get_gateway():
     global _fake_gateway_singleton
-    if getattr(settings, "USE_FAKE_PAYMENT_GATEWAY", False):
+    if settings.USE_FAKE_PAYMENT_GATEWAY:
         if _fake_gateway_singleton is None:
             _fake_gateway_singleton = FakeGateway()
         return _fake_gateway_singleton

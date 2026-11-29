@@ -46,6 +46,7 @@ COPY . .
 
 # Collect static files (whitenoise will serve them)
 RUN DJANGO_SETTINGS_MODULE=config.settings.production \
+    PDN_SKIP_PRODUCTION_CHECKS=1 \
     DJANGO_SECRET_KEY=collectstatic-placeholder \
     DATABASE_URL=sqlite:///dev-null \
     python manage.py collectstatic --noinput 2>/dev/null || true

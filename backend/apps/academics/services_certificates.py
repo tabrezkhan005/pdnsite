@@ -15,7 +15,7 @@ def generate_certificate_pdf(certificate: Certificate) -> ContentFile:
     Generates a PDF for the given certificate using WeasyPrint.
     """
     # Assuming frontend URL is defined in settings, fallback to example
-    base_url = getattr(settings, 'FRONTEND_URL', 'https://pdnsite.com')
+    base_url = settings.FRONTEND_URL
     verification_url = f"{base_url}/verify/{certificate.id}"
 
     context = {

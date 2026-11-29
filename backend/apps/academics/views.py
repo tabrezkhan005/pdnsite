@@ -12,8 +12,8 @@ from .serializers import BranchSerializer, CourseSerializer, FacultySerializer
 
 
 def _public_certificate_payload(cert=None):
-    school_name = getattr(settings, "SCHOOL_NAME", "Perin Devi Natyalayam")
-    show_name = getattr(settings, "CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME", False)
+    school_name = settings.SCHOOL_NAME
+    show_name = settings.CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME
     if cert is None:
         data = {
             "certificate_type": None,

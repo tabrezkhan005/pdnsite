@@ -11,6 +11,8 @@ from pathlib import Path
 import environ
 from celery.schedules import crontab
 
+from config.settings.env_utils import dotenv_path, should_read_dotenv
+
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
@@ -29,11 +31,37 @@ env = environ.Env(
     FRONTEND_URL=(str, "http://localhost:3000"),
     CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME=(bool, False),
     SCHOOL_NAME=(str, "Perin Devi Natyalayam"),
+    USE_FAKE_PAYMENT_GATEWAY=(bool, False),
+    USE_FAKE_COMMUNICATIONS=(bool, False),
+    RAZORPAY_KEY_ID=(str, ""),
+    RAZORPAY_KEY_SECRET=(str, ""),
+    RAZORPAY_WEBHOOK_SECRET=(str, ""),
+    WHATSAPP_TOKEN=(str, ""),
+    WHATSAPP_PHONE_NUMBER_ID=(str, ""),
+    WHATSAPP_BUSINESS_ACCOUNT_ID=(str, ""),
+    WHATSAPP_APP_SECRET=(str, ""),
+    WHATSAPP_VERIFY_TOKEN=(str, ""),
+    WHATSAPP_API_VERSION=(str, "v21.0"),
+    EMAIL_BACKEND=(str, "django.core.mail.backends.smtp.EmailBackend"),
+    EMAIL_HOST=(str, ""),
+    EMAIL_PORT=(int, 587),
+    EMAIL_USE_TLS=(bool, True),
+    EMAIL_HOST_USER=(str, ""),
+    EMAIL_HOST_PASSWORD=(str, ""),
+    DEFAULT_FROM_EMAIL=(str, "noreply@perindevinatyalayam.com"),
+    ANYMAIL_WEBHOOK_SECRET=(str, ""),
+    AWS_ACCESS_KEY_ID=(str, ""),
+    AWS_SECRET_ACCESS_KEY=(str, ""),
+    AWS_STORAGE_BUCKET_NAME=(str, ""),
+    AWS_S3_ENDPOINT_URL=(str, ""),
+    AWS_S3_REGION_NAME=(str, "ap-south-1"),
+    AWS_S3_CUSTOM_DOMAIN=(str, ""),
 )
 
-# Read .env file if it exists (local dev)
-_env_file = BASE_DIR / ".env"
-if _env_file.is_file():
+# .env files are for local/dev only. Production must use process environment
+# (Railway/etc.) so a stray backend/.env cannot silently supply secrets.
+_env_file = dotenv_path(BASE_DIR)
+if should_read_dotenv(env_file_exists=_env_file.is_file()):
     env.read_env(str(_env_file))
 
 # ---------------------------------------------------------------------------
@@ -60,6 +88,7 @@ THIRD_PARTY_APPS = [
     "corsheaders",
     "drf_spectacular",
     "django_celery_beat",
+    "anymail",
 ]
 
 LOCAL_APPS = [
@@ -190,6 +219,51 @@ REST_FRAMEWORK = {
 # Public certificate verification — student names off by default (admin/env toggle).
 CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME = env("CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME")
 SCHOOL_NAME = env("SCHOOL_NAME")
+
+# ---------------------------------------------------------------------------
+# Payments (Razorpay)
+# ---------------------------------------------------------------------------
+RAZORPAY_KEY_ID = env("RAZORPAY_KEY_ID")
+RAZORPAY_KEY_SECRET = env("RAZORPAY_KEY_SECRET")
+RAZORPAY_WEBHOOK_SECRET = env("RAZORPAY_WEBHOOK_SECRET")
+USE_FAKE_PAYMENT_GATEWAY = env("USE_FAKE_PAYMENT_GATEWAY")
+
+# ---------------------------------------------------------------------------
+# Communications (Meta WhatsApp Cloud API + email)
+# ---------------------------------------------------------------------------
+WHATSAPP_TOKEN = env("WHATSAPP_TOKEN")
+WHATSAPP_PHONE_NUMBER_ID = env("WHATSAPP_PHONE_NUMBER_ID")
+WHATSAPP_BUSINESS_ACCOUNT_ID = env("WHATSAPP_BUSINESS_ACCOUNT_ID")
+WHATSAPP_APP_SECRET = env("WHATSAPP_APP_SECRET")
+WHATSAPP_VERIFY_TOKEN = env("WHATSAPP_VERIFY_TOKEN")
+WHATSAPP_API_VERSION = env("WHATSAPP_API_VERSION")
+USE_FAKE_COMMUNICATIONS = env("USE_FAKE_COMMUNICATIONS")
+
+EMAIL_BACKEND = env("EMAIL_BACKEND")
+EMAIL_HOST = env("EMAIL_HOST")
+EMAIL_PORT = env("EMAIL_PORT")
+EMAIL_USE_TLS = env("EMAIL_USE_TLS")
+EMAIL_HOST_USER = env("EMAIL_HOST_USER")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL")
+
+# django-anymail (Amazon SES). Webhook: /api/communications/anymail/amazon_ses/
+ANYMAIL = {
+    "WEBHOOK_SECRET": env("ANYMAIL_WEBHOOK_SECRET"),
+    "AMAZON_SES_CLIENT_PARAMS": {
+        "region_name": env("AWS_S3_REGION_NAME"),
+    },
+}
+
+# ---------------------------------------------------------------------------
+# Storage (S3-compatible — activated in production when AWS_ACCESS_KEY_ID set)
+# ---------------------------------------------------------------------------
+AWS_ACCESS_KEY_ID = env("AWS_ACCESS_KEY_ID")
+AWS_SECRET_ACCESS_KEY = env("AWS_SECRET_ACCESS_KEY")
+AWS_STORAGE_BUCKET_NAME = env("AWS_STORAGE_BUCKET_NAME")
+AWS_S3_ENDPOINT_URL = env("AWS_S3_ENDPOINT_URL") or None
+AWS_S3_REGION_NAME = env("AWS_S3_REGION_NAME")
+AWS_S3_CUSTOM_DOMAIN = env("AWS_S3_CUSTOM_DOMAIN") or None
 
 # ---------------------------------------------------------------------------
 # drf-spectacular (OpenAPI)

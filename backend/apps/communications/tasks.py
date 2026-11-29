@@ -48,7 +48,7 @@ def send_message_task(self, message_id: int):
     if not template or template.approval_status != MessageTemplate.ApprovalStatus.APPROVED:
         # Fallback fake bypass
         from django.conf import settings
-        if not getattr(settings, 'USE_FAKE_COMMUNICATIONS', False):
+        if not settings.USE_FAKE_COMMUNICATIONS:
             msg.status = Message.Status.SUPPRESSED
             msg.error_detail = "Template not found or not APPROVED"
             msg.save(update_fields=['status', 'error_detail'])

@@ -13,11 +13,11 @@ from apps.fees.models import Allocation, Invoice, Payment, PaymentEvent
 
 def get_valid_signature(body, secret=None):
     if not secret:
-        secret = getattr(settings, 'RAZORPAY_WEBHOOK_SECRET', 'test_secret')
+        secret = settings.RAZORPAY_WEBHOOK_SECRET or "test_secret"
     return hmac.new(
-        secret.encode('utf-8'),
+        secret.encode("utf-8"),
         body,
-        hashlib.sha256
+        hashlib.sha256,
     ).hexdigest()
 
 @pytest.mark.django_db

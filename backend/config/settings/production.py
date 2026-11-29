@@ -2,10 +2,13 @@
 Production settings.
 
 Extends base.py with security hardening, S3 storage, and Sentry.
+Refuses to boot with fake provider flags or empty required secrets.
+Never loads backend/.env (see env_utils.should_read_dotenv).
 """
 
 from .base import *  # noqa: F401, F403
 from .base import env
+from .env_utils import validate_production_settings
 
 # ---------------------------------------------------------------------------
 # Debug — MUST be False
@@ -30,35 +33,29 @@ SESSION_COOKIE_DOMAIN = env("SESSION_COOKIE_DOMAIN", default=None)
 CSRF_COOKIE_DOMAIN = env("CSRF_COOKIE_DOMAIN", default=None)
 
 # ---------------------------------------------------------------------------
+# Fake flags — production forbids them (also validated below)
+# ---------------------------------------------------------------------------
+USE_FAKE_PAYMENT_GATEWAY = env("USE_FAKE_PAYMENT_GATEWAY", default=False)
+USE_FAKE_COMMUNICATIONS = env("USE_FAKE_COMMUNICATIONS", default=False)
+
+# ---------------------------------------------------------------------------
 # S3-compatible file storage (production)
 # ---------------------------------------------------------------------------
-_aws_key = env("AWS_ACCESS_KEY_ID", default="")
-if _aws_key:
+if AWS_ACCESS_KEY_ID:  # noqa: F405
     STORAGES["default"] = {  # noqa: F405
         "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
     }
-    AWS_ACCESS_KEY_ID = _aws_key
-    AWS_SECRET_ACCESS_KEY = env("AWS_SECRET_ACCESS_KEY")
-    AWS_STORAGE_BUCKET_NAME = env("AWS_STORAGE_BUCKET_NAME")
-    AWS_S3_ENDPOINT_URL = env("AWS_S3_ENDPOINT_URL", default=None)
-    AWS_S3_REGION_NAME = env("AWS_S3_REGION_NAME", default="ap-south-1")
-    AWS_S3_CUSTOM_DOMAIN = env("AWS_S3_CUSTOM_DOMAIN", default=None)
     AWS_DEFAULT_ACL = None
     AWS_S3_OBJECT_PARAMETERS = {"CacheControl": "max-age=86400"}
     AWS_QUERYSTRING_AUTH = False
 
 # ---------------------------------------------------------------------------
-# Email (configure SMTP in production via env vars)
+# Email — prefer Anymail Amazon SES in production
 # ---------------------------------------------------------------------------
 EMAIL_BACKEND = env(
-    "EMAIL_BACKEND", default="django.core.mail.backends.smtp.EmailBackend"
+    "EMAIL_BACKEND",
+    default="anymail.backends.amazon_ses.EmailBackend",
 )
-EMAIL_HOST = env("EMAIL_HOST", default="smtp.gmail.com")
-EMAIL_PORT = env.int("EMAIL_PORT", default=587)
-EMAIL_USE_TLS = env.bool("EMAIL_USE_TLS", default=True)
-EMAIL_HOST_USER = env("EMAIL_HOST_USER", default="")
-EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", default="")
-DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", default="noreply@perindevinatyalayam.com")
 
 # ---------------------------------------------------------------------------
 # Sentry
@@ -78,3 +75,20 @@ if _sentry_dsn:
 # Logging — production should log WARNING+ to console (captured by platform)
 # ---------------------------------------------------------------------------
 LOGGING["root"]["level"] = "WARNING"  # noqa: F405
+
+# ---------------------------------------------------------------------------
+# Boot-time safety — raise ImproperlyConfigured before serving traffic
+# ---------------------------------------------------------------------------
+validate_production_settings(
+    secret_key=SECRET_KEY,  # noqa: F405
+    use_fake_payment_gateway=USE_FAKE_PAYMENT_GATEWAY,
+    use_fake_communications=USE_FAKE_COMMUNICATIONS,
+    razorpay_key_id=RAZORPAY_KEY_ID,  # noqa: F405
+    razorpay_key_secret=RAZORPAY_KEY_SECRET,  # noqa: F405
+    razorpay_webhook_secret=RAZORPAY_WEBHOOK_SECRET,  # noqa: F405
+    whatsapp_token=WHATSAPP_TOKEN,  # noqa: F405
+    whatsapp_phone_number_id=WHATSAPP_PHONE_NUMBER_ID,  # noqa: F405
+    whatsapp_app_secret=WHATSAPP_APP_SECRET,  # noqa: F405
+    whatsapp_verify_token=WHATSAPP_VERIFY_TOKEN,  # noqa: F405
+    frontend_url=FRONTEND_URL,  # noqa: F405
+)

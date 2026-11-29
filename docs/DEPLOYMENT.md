@@ -6,57 +6,90 @@ This repository is configured as a monorepo for seamless deployment on [Railway]
 
 ## Services Architecture
 
-The production environment consists of 5 services:
-1. **PostgreSQL** (Database)
-2. **Redis** (Cache & Celery Broker)
-3. **Backend API** (Django Gunicorn)
-4. **Celery Worker** (Background Tasks)
-5. **Frontend Web** (Next.js)
+| Service | Root / image | Role |
+| --- | --- | --- |
+| PostgreSQL | Railway plugin | Primary database |
+| Redis | Railway plugin | Cache + Celery broker |
+| Backend API | `/backend` Dockerfile | Django/Gunicorn |
+| Celery worker | `/backend` | Async tasks |
+| Celery beat | `/backend` (single instance) | Periodic tasks (reconciliation) |
+| Frontend | `/frontend` | Next.js |
 
----
+## Environment variables
 
-## 1. Provision Databases
-In your Railway Project:
-1. Click **New** -> **Database** -> **Add PostgreSQL**
-2. Click **New** -> **Database** -> **Add Redis**
+### Backend / worker / beat (process env only in production)
 
-## 2. Deploy Backend API
-1. Click **New** -> **GitHub Repo** -> select this repository.
-2. In the deployment settings, set the **Root Directory** to `/backend`.
-3. Railway will automatically detect the `Dockerfile` and `railway.toml`.
-4. Add the following Environment Variables:
-   - `DJANGO_SETTINGS_MODULE`: `config.settings.production`
-   - `DJANGO_SECRET_KEY`: (Generate a secure key)
-   - `DATABASE_URL`: `${{Postgres.DATABASE_URL}}`
-   - `REDIS_URL`: `${{Redis.REDIS_URL}}`
-   - `CELERY_BROKER_URL`: `${{Redis.REDIS_URL}}`
-   - `CORS_ALLOWED_ORIGINS`: `https://your-frontend-domain.up.railway.app`
-   - `CSRF_TRUSTED_ORIGINS`: `https://your-frontend-domain.up.railway.app`
-5. Deploy.
+Production settings **do not load** `backend/.env`. Inject variables on the service. `USE_FAKE_PAYMENT_GATEWAY` and `USE_FAKE_COMMUNICATIONS` must be `false`; empty required secrets refuse boot (`ImproperlyConfigured`).
 
-## 3. Deploy Celery Worker
-1. Click **New** -> **GitHub Repo** -> select this repository again.
-2. Set the **Root Directory** to `/backend`.
-3. **Important:** Override the Start Command in Settings:
-   ```bash
-   celery -A config worker --loglevel=info
-   ```
-4. Copy the exact same environment variables from the Backend API service.
-5. Deploy.
+| Variable | Backend API | Worker | Beat | Notes |
+| --- | --- | --- | --- | --- |
+| `DJANGO_SETTINGS_MODULE` | `config.settings.production` | same | same | Required |
+| `DJANGO_SECRET_KEY` | ✓ | ✓ | ✓ | ≥32 chars, not a placeholder |
+| `DJANGO_ALLOWED_HOSTS` | ✓ | ✓ | ✓ | Comma-separated |
+| `DATABASE_URL` | ✓ | ✓ | ✓ | `${{Postgres.DATABASE_URL}}` |
+| `REDIS_URL` | ✓ | ✓ | ✓ | `${{Redis.REDIS_URL}}` |
+| `CELERY_BROKER_URL` | ✓ | ✓ | ✓ | Usually same as Redis |
+| `CELERY_RESULT_BACKEND` | ✓ | ✓ | ✓ | Optional; defaults to Redis |
+| `CORS_ALLOWED_ORIGINS` | ✓ | | | Frontend origin(s) |
+| `CSRF_TRUSTED_ORIGINS` | ✓ | | | Frontend + API origins |
+| `FRONTEND_URL` | ✓ | ✓ | ✓ | Public site URL |
+| `SCHOOL_NAME` | optional | | | Default Perin Devi Natyalayam |
+| `CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME` | optional | | | Default `False` |
+| `USE_FAKE_PAYMENT_GATEWAY` | **false** | **false** | **false** | Boot fails if true |
+| `USE_FAKE_COMMUNICATIONS` | **false** | **false** | **false** | Boot fails if true |
+| `RAZORPAY_KEY_ID` | ✓ | ✓ | ✓ | Required |
+| `RAZORPAY_KEY_SECRET` | ✓ | ✓ | ✓ | Required |
+| `RAZORPAY_WEBHOOK_SECRET` | ✓ | ✓ | ✓ | Empty → webhook returns 503 |
+| `WHATSAPP_TOKEN` | ✓ | ✓ | ✓ | Meta Cloud API |
+| `WHATSAPP_PHONE_NUMBER_ID` | ✓ | ✓ | ✓ | |
+| `WHATSAPP_BUSINESS_ACCOUNT_ID` | recommended | ✓ | ✓ | |
+| `WHATSAPP_APP_SECRET` | ✓ | ✓ | ✓ | Empty → WA webhook 503 |
+| `WHATSAPP_VERIFY_TOKEN` | ✓ | ✓ | ✓ | Empty → WA verify 503 |
+| `WHATSAPP_API_VERSION` | optional | | | Default `v21.0` |
+| `EMAIL_BACKEND` | ✓ | ✓ | ✓ | Default Anymail SES |
+| `DEFAULT_FROM_EMAIL` | ✓ | ✓ | ✓ | |
+| `ANYMAIL_WEBHOOK_SECRET` | recommended | | | Anymail HTTP webhook auth |
+| `AWS_ACCESS_KEY_ID` | ✓ if S3 | ✓ | ✓ | Also used by SES client region |
+| `AWS_SECRET_ACCESS_KEY` | ✓ if S3 | ✓ | ✓ | |
+| `AWS_STORAGE_BUCKET_NAME` | ✓ if S3 | ✓ | ✓ | |
+| `AWS_S3_ENDPOINT_URL` | optional | | | S3-compatible endpoints |
+| `AWS_S3_REGION_NAME` | ✓ | ✓ | ✓ | Default `ap-south-1` |
+| `AWS_S3_CUSTOM_DOMAIN` | optional | | | CDN |
+| `SENTRY_DSN` | optional | optional | optional | |
+| `SESSION_COOKIE_DOMAIN` | optional | | | Shared subdomain |
+| `CSRF_COOKIE_DOMAIN` | optional | | | Shared subdomain |
+| `PDN_SKIP_PRODUCTION_CHECKS` | never in prod | | | Build/collectstatic only |
+| `DJANGO_READ_DOTENV` | never in prod | | | Force/deny `.env` load |
 
-## 4. Deploy Frontend (Next.js)
-1. Click **New** -> **GitHub Repo** -> select this repository again.
-2. Set the **Root Directory** to `/frontend`.
-3. Add the following Environment Variable:
-   - `NEXT_PUBLIC_API_URL`: `https://your-backend-domain.up.railway.app/api`
-4. Deploy.
+### Frontend
 
----
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `NEXT_PUBLIC_API_URL` | ✓ | e.g. `https://api.example.com/api` |
+| `NEXT_PUBLIC_RAZORPAY_KEY_ID` | ✓ for checkout | Publishable key only |
+
+## Webhook URLs
+
+| Provider | Path | Secret |
+| --- | --- | --- |
+| Razorpay | `POST /api/v1/payments/razorpay/webhook/` | `RAZORPAY_WEBHOOK_SECRET` |
+| Meta WhatsApp | `GET/POST /api/communications/whatsapp/webhook/` | `WHATSAPP_VERIFY_TOKEN` / `WHATSAPP_APP_SECRET` |
+| Anymail Amazon SES | `POST /api/communications/anymail/amazon_ses/` | `ANYMAIL_WEBHOOK_SECRET` (see anymail docs) |
+
+## Deploy steps (summary)
+
+1. Provision Postgres + Redis.
+2. Deploy Backend API (`/backend`) with production env table above.
+3. Deploy Celery worker — start: `celery -A config worker --loglevel=info`.
+4. Deploy Celery beat (exactly one replica) — start: `celery -A config beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler`.
+5. Deploy Frontend (`/frontend`) with `NEXT_PUBLIC_*` vars.
+
+## django-environ / `.env` policy
+
+- **Local:** `config.settings.local` may load `backend/.env` when present.
+- **Production:** `config.settings.production` never loads `.env` unless `DJANGO_READ_DOTENV=1` (do not set). Platform process env is authoritative.
+- See `config/settings/env_utils.py` and `docs/ARCHITECTURE.md`.
 
 ## CI/CD
-GitHub Actions is configured in `.github/workflows/ci.yml`. 
-Every push to `main` runs:
-- Backend: Ruff linting and Pytest.
-- Frontend: ESLint and Next.js production build check.
 
-Railway will automatically deploy on pushes to `main` if connected.
+GitHub Actions (`.github/workflows/ci.yml`) runs backend ruff + pytest and frontend lint/build on `main`.

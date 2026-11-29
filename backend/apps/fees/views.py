@@ -212,6 +212,11 @@ class PaymentViewSet(viewsets.GenericViewSet):
 @api_view(["POST"])
 @permission_classes([permissions.AllowAny])
 def razorpay_webhook(request):
+    from django.conf import settings
+
+    if not settings.RAZORPAY_WEBHOOK_SECRET:
+        return Response({"error": "Webhook not configured"}, status=503)
+
     signature = request.headers.get("X-Razorpay-Signature")
     if not signature:
         return Response({"error": "Missing signature"}, status=400)

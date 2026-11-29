@@ -41,9 +41,9 @@ class CloudApiWhatsAppClient(BaseWhatsAppClient):
     def send_template(self, to: str, template_name: str, language: str, components: list) -> dict[str, Any]:
         import requests
 
-        token = getattr(settings, 'WHATSAPP_TOKEN', '')
-        phone_number_id = getattr(settings, 'WHATSAPP_PHONE_NUMBER_ID', '')
-        version = getattr(settings, 'WHATSAPP_API_VERSION', 'v17.0')
+        token = settings.WHATSAPP_TOKEN
+        phone_number_id = settings.WHATSAPP_PHONE_NUMBER_ID
+        version = settings.WHATSAPP_API_VERSION
 
         if not token or not phone_number_id:
             raise NotificationClientError("WhatsApp credentials not configured.", is_transient=False)
@@ -107,11 +107,11 @@ class AnymailEmailClient(BaseEmailClient):
             raise NotificationClientError(f"Email failed: {str(e)}", is_transient=True) from e
 
 def get_whatsapp_client() -> BaseWhatsAppClient:
-    if getattr(settings, 'USE_FAKE_COMMUNICATIONS', False):
+    if settings.USE_FAKE_COMMUNICATIONS:
         return FakeWhatsAppClient()
     return CloudApiWhatsAppClient()
 
 def get_email_client() -> BaseEmailClient:
-    if getattr(settings, 'USE_FAKE_COMMUNICATIONS', False):
+    if settings.USE_FAKE_COMMUNICATIONS:
         return FakeEmailClient()
     return AnymailEmailClient()

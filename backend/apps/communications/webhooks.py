@@ -24,7 +24,7 @@ def verify_whatsapp_signature(payload_body: bytes, signature_header: str) -> boo
     if not signature_header or not signature_header.startswith("sha256="):
         return False
 
-    secret = getattr(settings, 'WHATSAPP_APP_SECRET', '').encode('utf-8')
+    secret = (settings.WHATSAPP_APP_SECRET or "").encode("utf-8")
     if not secret:
         return False
 
@@ -189,12 +189,16 @@ def whatsapp_webhook(request):
         token = request.GET.get("hub.verify_token")
         challenge = request.GET.get("hub.challenge")
 
-        expected_token = getattr(settings, "WHATSAPP_VERIFY_TOKEN", "")
+        expected_token = settings.WHATSAPP_VERIFY_TOKEN
+        if not expected_token:
+            return HttpResponse("WhatsApp verify token not configured", status=503)
         if mode == "subscribe" and token == expected_token:
             return HttpResponse(challenge, status=200)
         return HttpResponseForbidden("Invalid verify token")
 
     if request.method == "POST":
+        if not settings.WHATSAPP_APP_SECRET:
+            return HttpResponse("WhatsApp app secret not configured", status=503)
         signature = request.headers.get("X-Hub-Signature-256")
         if not verify_whatsapp_signature(request.body, signature):
             logger.error("WhatsApp Webhook Signature Verification Failed")
