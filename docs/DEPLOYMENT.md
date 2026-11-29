@@ -12,7 +12,7 @@ This repository is configured as a monorepo for seamless deployment on [Railway]
 | Redis | Railway plugin | Cache + Celery broker |
 | Backend API | `/backend` Dockerfile | Django/Gunicorn |
 | Celery worker | `/backend` | Async tasks |
-| Celery beat | `/backend` (single instance) | Periodic tasks (reconciliation) |
+| Celery beat | `/backend` (**exactly one replica**) | Periodic money + heartbeat tasks |
 | Frontend | `/frontend` | Next.js |
 
 ## Environment variables
@@ -81,8 +81,9 @@ Production settings **do not load** `backend/.env`. Inject variables on the serv
 1. Provision Postgres + Redis.
 2. Deploy Backend API (`/backend`) with production env table above.
 3. Deploy Celery worker — start: `celery -A config worker --loglevel=info`.
-4. Deploy Celery beat (exactly one replica) — start: `celery -A config beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler`.
+4. Deploy Celery beat as its **own** Railway service with **replicas = 1** — start: `celery -A config beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler`. Do not scale beat horizontally; money tasks also use Redis locks as a safeguard (see `docs/RUNBOOK.md`).
 5. Deploy Frontend (`/frontend`) with `NEXT_PUBLIC_*` vars.
+6. Point load balancer liveness at `GET /health/` (DB + Redis). Optionally gate workers on `GET /health/celery/` (worker heartbeat).
 
 ## django-environ / `.env` policy
 
@@ -92,4 +93,10 @@ Production settings **do not load** `backend/.env`. Inject variables on the serv
 
 ## CI/CD
 
-GitHub Actions (`.github/workflows/ci.yml`) runs backend ruff + pytest and frontend lint/build on `main`.
+Split workflows with path filters on `main`, `phase-*`, and `hardening*`:
+
+| Workflow | Paths | Checks |
+| --- | --- | --- |
+| `.github/workflows/backend.yml` | `backend/**` | ruff, OpenAPI validate, `pip-audit` on `requirements/base.txt`, pytest |
+| `.github/workflows/frontend.yml` | `frontend/**` | eslint, `tsc --noEmit`, `npm audit --omit=dev --audit-level=high`, build |
+| `.github/workflows/nightly-backup.yml` | manual | `pg_dump` → S3 (requires `BACKUP_*` secrets; schedule commented until enabled) |

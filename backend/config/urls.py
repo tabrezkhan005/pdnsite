@@ -5,27 +5,11 @@ URL configuration for Perin Devi Natyalayam.
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
-from django.http import JsonResponse
 from django.urls import include, path
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 
 from apps.academics.views import LegacyCertificateCodeVerificationView
-
-
-def health_check(request):
-    """Health-check endpoint — verifies database connectivity."""
-    from django.db import connection
-
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute("SELECT 1")
-        return JsonResponse({"status": "ok", "database": "connected"})
-    except Exception as exc:
-        return JsonResponse(
-            {"status": "error", "database": str(exc)},
-            status=503,
-        )
-
+from common.health import celery_readiness, health_liveness
 
 # Temporary unversioned aliases (one release). Registered first so reverse()
 # resolves to the canonical /api/v1/ mounts registered below.
@@ -47,7 +31,8 @@ _legacy_api_aliases = [
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    path("health/", health_check, name="health-check"),
+    path("health/", health_liveness, name="health-check"),
+    path("health/celery/", celery_readiness, name="health-celery"),
     # OpenAPI schema and Swagger UI
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path(

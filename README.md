@@ -7,8 +7,8 @@ Website and student portal for **Perin Devi Natyalayam**, a Kuchipudi classical 
 ```
 ├── frontend/        # Next.js (TypeScript, App Router, Tailwind v4)
 ├── backend/         # Django REST API (Python 3.12+)
-├── infra/           # Infrastructure configs (Dockerfiles, nginx, etc.)
-├── docs/            # Architecture decisions, runbooks, deployment notes
+├── infra/           # Backup restore scripts and ops helpers
+├── docs/            # Architecture, deployment, runbook, API notes
 ├── .github/         # CI/CD workflows
 ├── docker-compose.yml
 ├── package.json     # Root npm scripts (cross-platform task runner)
@@ -77,8 +77,8 @@ python manage.py runserver
 - [Architecture decisions](docs/ARCHITECTURE.md)
 - [API & Endpoints](docs/API.md)
 - [Permissions & Role Matrix](docs/PERMISSIONS.md)
-- Deployment guide (coming soon)
-- Runbook (coming soon)
+- [Deployment guide](docs/DEPLOYMENT.md)
+- [Operations runbook](docs/RUNBOOK.md)
 
 ## License
 

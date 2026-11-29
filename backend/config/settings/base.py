@@ -295,18 +295,32 @@ CSRF_COOKIE_SAMESITE = "Lax"
 # ---------------------------------------------------------------------------
 # Celery
 # ---------------------------------------------------------------------------
-CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=env("REDIS_URL", default="redis://localhost:6379/0"))
-CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=env("REDIS_URL", default="redis://localhost:6379/0"))
+REDIS_URL = env("REDIS_URL", default="redis://localhost:6379/0")
+CELERY_BROKER_URL = env("CELERY_BROKER_URL", default=REDIS_URL)
+CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", default=REDIS_URL)
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
 CELERY_RESULT_SERIALIZER = "json"
 CELERY_TIMEZONE = "Asia/Kolkata"
 CELERY_BEAT_SCHEDULER = "django_celery_beat.schedulers:DatabaseScheduler"
-# Prefer a single beat instance (see docs/ARCHITECTURE.md / STAGE 6).
+# Prefer a single beat instance (Railway: one beat service, replicas=1).
+# Money tasks also take Redis locks so a duplicate beat cannot double-run work.
 CELERY_BEAT_SCHEDULE = {
     "daily-payment-reconciliation": {
         "task": "apps.fees.tasks.run_daily_reconciliation_task",
         "schedule": crontab(hour=3, minute=15),
+    },
+    "daily-generate-recurring-invoices": {
+        "task": "apps.fees.tasks.generate_recurring_invoices",
+        "schedule": crontab(hour=2, minute=0),
+    },
+    "daily-apply-late-fees": {
+        "task": "apps.fees.tasks.apply_late_fees_task",
+        "schedule": crontab(hour=2, minute=30),
+    },
+    "celery-worker-heartbeat": {
+        "task": "apps.fees.tasks.celery_worker_heartbeat",
+        "schedule": crontab(minute="*/2"),
     },
 }
 

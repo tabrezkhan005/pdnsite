@@ -1,0 +1,80 @@
+name: Backend
+
+on:
+  push:
+    branches: [main, "phase-*", "hardening*"]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    branches: [main, "phase-*", "hardening*"]
+    paths:
+      - "backend/**"
+      - ".github/workflows/backend.yml"
+
+jobs:
+  backend:
+    name: Lint, schema, audit, test
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ./backend
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: pdn_test
+          POSTGRES_USER: pdn
+          POSTGRES_PASSWORD: pdn
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    env:
+      DJANGO_SETTINGS_MODULE: config.settings.local
+      DJANGO_SECRET_KEY: ci-dummy-secret
+      DATABASE_URL: postgres://pdn:pdn@localhost:5432/pdn_test
+      REDIS_URL: redis://localhost:6379/0
+      CELERY_BROKER_URL: redis://localhost:6379/0
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements/dev.txt
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements/dev.txt
+
+      - name: Lint with ruff
+        run: ruff check .
+
+      - name: OpenAPI schema (fail on errors)
+        run: python manage.py spectacular --file schema.yml --validate
+
+      - name: pip-audit production requirements
+        run: pip-audit -r requirements/base.txt --strict --desc on
+
+      - name: Run pytest
+        run: pytest
