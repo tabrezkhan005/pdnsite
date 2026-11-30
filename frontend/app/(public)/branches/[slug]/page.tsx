@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { EnquireCta } from "@/components/public/EnquireCta";
 import { ErrorState } from "@/components/public/ErrorState";
+import { JsonLd } from "@/components/public/JsonLd";
 import { PageHero } from "@/components/public/PageHero";
 import { PublicButton } from "@/components/public/PublicButton";
+import { branchJsonLd } from "@/lib/jsonld";
 import { getBranch, getBranches, safeOne } from "@/lib/public-api";
 import { buildMetadata } from "@/lib/seo";
 
@@ -78,6 +80,7 @@ export default async function BranchDetailPage({ params }: Props) {
 
   return (
     <main>
+      <JsonLd data={branchJsonLd(branch)} />
       <PageHero
         title={branch.name}
         lead={branch.address}

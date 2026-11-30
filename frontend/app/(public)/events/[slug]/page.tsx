@@ -3,9 +3,11 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { EnquireCta } from "@/components/public/EnquireCta";
 import { ErrorState } from "@/components/public/ErrorState";
+import { JsonLd } from "@/components/public/JsonLd";
 import { PageHero } from "@/components/public/PageHero";
 import { Prose } from "@/components/public/Prose";
 import { formatEventDateTime } from "@/lib/format";
+import { eventJsonLd } from "@/lib/jsonld";
 import { getEvent, getEvents, safeOne } from "@/lib/public-api";
 import { buildMetadata } from "@/lib/seo";
 
@@ -66,6 +68,7 @@ export default async function EventDetailPage({ params }: Props) {
 
   return (
     <main>
+      <JsonLd data={eventJsonLd(event)} />
       <PageHero
         title={event.title}
         imageSrc={event.image}
