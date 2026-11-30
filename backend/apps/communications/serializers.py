@@ -2,8 +2,17 @@ from django.conf import settings
 from django.utils import timezone
 from rest_framework import serializers
 
+from apps.academics.models import Branch, Course
+
 from .consent import get_client_ip, hash_client_ip
-from .models import AdmissionEnquiry, Broadcast, ContactMessage, MessageTemplate
+from .demo_bookings import create_demo_booking, validate_preferred_date
+from .models import (
+    AdmissionEnquiry,
+    Broadcast,
+    ContactMessage,
+    DemoBooking,
+    MessageTemplate,
+)
 
 
 def _apply_public_consent(validated_data: dict, request) -> dict:
@@ -79,6 +88,78 @@ class ContactMessageSerializer(serializers.ModelSerializer):
         request = self.context.get("request")
         validated_data = _apply_public_consent(validated_data, request)
         return super().create(validated_data)
+
+
+class DemoBookingCreateSerializer(serializers.Serializer):
+    """Public create-only payload. Response is limited to id + status."""
+
+    student_name = serializers.CharField(max_length=255)
+    parent_name = serializers.CharField(max_length=255, required=False, allow_blank=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
+    phone = serializers.CharField(max_length=50)
+    course = serializers.SlugRelatedField(
+        queryset=Course.objects.filter(is_active=True),
+        slug_field="slug",
+    )
+    branch = serializers.SlugRelatedField(
+        queryset=Branch.objects.filter(is_active=True),
+        slug_field="slug",
+        required=False,
+        allow_null=True,
+    )
+    preferred_date = serializers.DateField()
+    preferred_time_band = serializers.ChoiceField(choices=DemoBooking.TimeBand.choices)
+    alternative_note = serializers.CharField(required=False, allow_blank=True, default="")
+    consent_given = serializers.BooleanField(write_only=True)
+    website = serializers.CharField(
+        required=False, allow_blank=True, write_only=True, default=""
+    )
+
+    def validate_preferred_date(self, value):
+        try:
+            validate_preferred_date(value)
+        except ValueError as exc:
+            raise serializers.ValidationError(str(exc)) from exc
+        return value
+
+    def create(self, validated_data):
+        if validated_data.pop("website", ""):
+            # Honeypot — unsaved stub; view returns 201 without persisting.
+            return DemoBooking(status=DemoBooking.Status.REQUESTED)
+
+        request = self.context.get("request")
+        consent_fields = _apply_public_consent(
+            {"consent_given": validated_data.pop("consent_given")},
+            request,
+        )
+        course = validated_data.pop("course")
+        branch = validated_data.pop("branch", None)
+        preferred_date = validated_data.pop("preferred_date")
+        preferred_time_band = validated_data.pop("preferred_time_band")
+        alternative_note = validated_data.pop("alternative_note", "")
+
+        enquiry_data = {
+            "student_name": validated_data["student_name"],
+            "parent_name": validated_data.get("parent_name", ""),
+            "email": validated_data.get("email", ""),
+            "phone": validated_data["phone"],
+            "course_interest": course.title,
+            "message": alternative_note or "",
+            **consent_fields,
+        }
+        return create_demo_booking(
+            enquiry_data=enquiry_data,
+            course=course,
+            branch=branch,
+            preferred_date=preferred_date,
+            preferred_time_band=preferred_time_band,
+            alternative_note=alternative_note,
+        )
+
+    def to_representation(self, instance):
+        if instance.pk is None:
+            return {"id": None, "status": DemoBooking.Status.REQUESTED}
+        return {"id": str(instance.pk), "status": instance.status}
 
 
 class MessageTemplateSerializer(serializers.ModelSerializer):

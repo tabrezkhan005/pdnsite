@@ -7,3 +7,7 @@ class EnquiryRateThrottle(AnonRateThrottle):
 
 class ContactRateThrottle(AnonRateThrottle):
     scope = "contact"
+
+
+class DemoBookingRateThrottle(AnonRateThrottle):
+    scope = "demo_booking"

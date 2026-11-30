@@ -143,12 +143,25 @@ Admin keeps `fee_overview` in sync manually with published pricing; public site 
 
 ---
 
-## STAGE 4 — Demo class booking
+## STAGE 4 — Demo class booking — DONE
 
-- Model in **`apps.communications`**.  
-- `POST /api/v1/communications/demo-bookings/` (throttle, honeypot, consent, future date ≤ 60 days). Never auto-confirm.  
-- Admin confirm + AuditLog; conversion manual/TODO to admission flow.  
-- `notify()` only: admin email alert; guardian email on confirm; WhatsApp DRAFT suppressed (`template not approved`).
+### STAGE 4 handoff (2026-11-30)
+
+**Migration:** `communications.0007_demo_booking`. Endpoint `POST /api/v1/communications/demo-bookings/` (create-only). Throttle `demo_booking` 5/hour. Status always `REQUESTED` on create.
+
+**notify():** admin alert `demo_booking_admin_alert` (EMAIL); confirm `demo_booking_confirmed` EMAIL approved + WhatsApp DRAFT. Unapproved WA → Message SUPPRESSED with `error_detail="template not approved"`; email still queued. Idempotency keys `demo_booking:{id}:admin_alert` / `:confirmed`.
+
+**Verification:** full pytest + ruff + makemigrations --check + spectacular 0 errors.
+
+### Meta WhatsApp copy to submit (DRAFT until approved)
+
+Template key `demo_booking_confirmed` (WhatsApp):
+
+> Hello {{parent_name}}, your demo class for {{course_title}} is confirmed for {{confirmed_slot}}. Reply STOP to opt out.
+
+### Conversion TODO
+
+Marking a booking `CONVERTED` does **not** create a `StudentProfile`. Complete admission via the existing student/enrolment admin flow, then mark converted and note the student id in `notes`.
 
 ---
 
@@ -183,4 +196,5 @@ Then commit; STOP.
 - STAGE 0: plan approved with D1–D10 locked.  
 - STAGE 1: **complete**.  
 - STAGE 2: **complete**.  
-- STAGE 3: **complete** — await “continue” for STAGE 4.
+- STAGE 3: **complete**.  
+- STAGE 4: **complete** — await “continue” for STAGE 5.

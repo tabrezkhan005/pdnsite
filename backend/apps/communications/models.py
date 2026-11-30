@@ -40,6 +40,64 @@ class AdmissionEnquiry(TimeStampedModel):
         return f"Enquiry: {self.student_name} ({self.status})"
 
 
+class DemoBooking(TimeStampedModel):
+    """Public demo-class request linked to an admission enquiry (D6)."""
+
+    class TimeBand(models.TextChoices):
+        MORNING = "MORNING", "Morning"
+        AFTERNOON = "AFTERNOON", "Afternoon"
+        EVENING = "EVENING", "Evening"
+
+    class Status(models.TextChoices):
+        REQUESTED = "REQUESTED", "Requested"
+        CONFIRMED = "CONFIRMED", "Confirmed"
+        COMPLETED = "COMPLETED", "Completed"
+        CANCELLED = "CANCELLED", "Cancelled"
+        NO_SHOW = "NO_SHOW", "No show"
+        CONVERTED = "CONVERTED", "Converted"
+
+    enquiry = models.ForeignKey(
+        AdmissionEnquiry,
+        on_delete=models.PROTECT,
+        related_name="demo_bookings",
+    )
+    course = models.ForeignKey(
+        "academics.Course",
+        on_delete=models.PROTECT,
+        related_name="demo_bookings",
+    )
+    branch = models.ForeignKey(
+        "academics.Branch",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="demo_bookings",
+    )
+    preferred_date = models.DateField()
+    preferred_time_band = models.CharField(max_length=20, choices=TimeBand.choices)
+    alternative_note = models.TextField(blank=True)
+    status = models.CharField(
+        max_length=20, choices=Status.choices, default=Status.REQUESTED
+    )
+    confirmed_slot_at = models.DateTimeField(null=True, blank=True)
+    handled_by = models.ForeignKey(
+        "accounts.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="demo_bookings_handled",
+    )
+    notes = models.TextField(blank=True, help_text="Internal staff notes only.")
+
+    class Meta(TimeStampedModel.Meta):
+        ordering = ["-created_at"]
+        verbose_name = "Demo booking"
+        verbose_name_plural = "Demo bookings"
+
+    def __str__(self):
+        return f"Demo {self.status} for {self.enquiry_id} on {self.preferred_date}"
+
+
 class ContactMessage(TimeStampedModel):
     STATUS_CHOICES = (
         ("NEW", "New"),

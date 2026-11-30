@@ -61,6 +61,7 @@ env = environ.Env(
     PUBLIC_PRIVACY_POLICY_VERSION=(str, "privacy-2026-11-30"),
     ENQUIRY_RETENTION_DAYS=(int, 365),
     CONTACT_RETENTION_DAYS=(int, 365),
+    DEMO_BOOKING_ALERT_EMAIL=(str, ""),
 )
 
 # .env files are for local/dev only. Production must use process environment
@@ -225,6 +226,7 @@ REST_FRAMEWORK = {
         "user": "120/minute",
         "enquiry": "10/hour",
         "contact": "10/hour",
+        "demo_booking": "5/hour",
     },
 }
 
@@ -244,6 +246,7 @@ PUBLIC_PRIVACY_POLICY_VERSION = env("PUBLIC_PRIVACY_POLICY_VERSION")
 # is governed by student/guardian records, not this retention window.
 ENQUIRY_RETENTION_DAYS = env("ENQUIRY_RETENTION_DAYS")
 CONTACT_RETENTION_DAYS = env("CONTACT_RETENTION_DAYS")
+DEMO_BOOKING_ALERT_EMAIL = env("DEMO_BOOKING_ALERT_EMAIL")
 
 # ---------------------------------------------------------------------------
 # Payments (Razorpay)

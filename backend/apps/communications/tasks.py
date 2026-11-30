@@ -46,12 +46,16 @@ def send_message_task(self, message_id: int):
 
     template = MessageTemplate.objects.filter(key=msg.template_key, channel=msg.channel).first()
     if not template or template.approval_status != MessageTemplate.ApprovalStatus.APPROVED:
-        # Fallback fake bypass
+        # Existing approval gate — fake mode may still deliver for local/dev.
         from django.conf import settings
         if not settings.USE_FAKE_COMMUNICATIONS:
             msg.status = Message.Status.SUPPRESSED
-            msg.error_detail = "Template not found or not APPROVED"
-            msg.save(update_fields=['status', 'error_detail'])
+            if not template:
+                msg.error_detail = "Template not found or not APPROVED"
+            else:
+                # Exact reason string required for Meta DRAFT / unapproved templates (D10).
+                msg.error_detail = "template not approved"
+            msg.save(update_fields=["status", "error_detail"])
             return
 
     try:

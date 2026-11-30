@@ -16,6 +16,7 @@ from .models import (
     AdmissionEnquiry,
     Broadcast,
     ContactMessage,
+    DemoBooking,
     MessageTemplate,
     NotificationPreference,
 )
@@ -23,10 +24,11 @@ from .serializers import (
     AdmissionEnquirySerializer,
     BroadcastSerializer,
     ContactMessageSerializer,
+    DemoBookingCreateSerializer,
     MessageTemplateSerializer,
 )
 from .services_broadcast import cancel_broadcast, confirm_broadcast, preview_broadcast
-from .throttles import ContactRateThrottle, EnquiryRateThrottle
+from .throttles import ContactRateThrottle, DemoBookingRateThrottle, EnquiryRateThrottle
 
 
 class AdmissionEnquiryViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
@@ -64,6 +66,28 @@ class ContactMessageViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         headers = self.get_success_headers(serializer.data)
         return Response(serializer.data, status=status.HTTP_201_CREATED, headers=headers)
+
+
+class DemoBookingViewSet(mixins.CreateModelMixin, viewsets.GenericViewSet):
+    """
+    Public create-only demo booking. Never lists or retrieves others' bookings.
+    Never auto-confirms — status is always REQUESTED on create.
+    """
+
+    queryset = DemoBooking.objects.none()
+    serializer_class = DemoBookingCreateSerializer
+    permission_classes = [permissions.AllowAny]
+    throttle_classes = [DemoBookingRateThrottle]
+
+    def create(self, request, *args, **kwargs):
+        serializer = self.get_serializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        instance = serializer.save()
+        data = serializer.data
+        if instance.pk is None:
+            return Response(data, status=status.HTTP_201_CREATED)
+        headers = self.get_success_headers(data)
+        return Response(data, status=status.HTTP_201_CREATED, headers=headers)
 
 
 class JoinLinkRequestSerializer(serializers.Serializer):

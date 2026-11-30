@@ -19,6 +19,17 @@ def is_in_quiet_hours(dt: datetime) -> bool:
     else:
         return QUIET_HOURS_START <= current_time < QUIET_HOURS_END
 
+def _template_is_sendable(template: MessageTemplate | None) -> bool:
+    """Approved templates always sendable; DRAFT/etc. only under USE_FAKE_COMMUNICATIONS."""
+    if not template:
+        return False
+    from django.conf import settings
+
+    if template.approval_status == MessageTemplate.ApprovalStatus.APPROVED:
+        return True
+    return bool(settings.USE_FAKE_COMMUNICATIONS)
+
+
 def notify(event_key: str, recipient, student, variables: dict, category: str, idempotency_key: str, sensitive_variables: dict = None):
     """
     Single entry point for all outbound communications.
@@ -37,6 +48,13 @@ def notify(event_key: str, recipient, student, variables: dict, category: str, i
 
     wa_template = templates.filter(channel=MessageTemplate.Channel.WHATSAPP).first()
     email_template = templates.filter(channel=MessageTemplate.Channel.EMAIL).first()
+
+    # If WhatsApp exists but is not approved (and not fake), record suppression then
+    # fall through to email so guardians still get confirmation (D10).
+    wa_unapproved = None
+    if wa_template and not _template_is_sendable(wa_template):
+        wa_unapproved = wa_template
+        wa_template = None
 
     # 3. Check Preferences
     pref, _ = NotificationPreference.objects.get_or_create(
@@ -90,6 +108,21 @@ def notify(event_key: str, recipient, student, variables: dict, category: str, i
 
     if SuppressionEntry.objects.filter(recipient_value=recipient_val, channel=channel_to_use).exists():
         is_suppressed = True
+
+    if wa_unapproved and not Message.objects.filter(
+        idempotency_key=f"{idempotency_key}:wa_not_approved"
+    ).exists():
+        Message.objects.create(
+            recipient=recipient,
+            student=student,
+            channel=MessageTemplate.Channel.WHATSAPP,
+            template_key=event_key,
+            category=category,
+            variables=variables,
+            idempotency_key=f"{idempotency_key}:wa_not_approved",
+            status=Message.Status.SUPPRESSED,
+            error_detail="template not approved",
+        )
 
     if not channel_to_use or not template_to_use:
         # Create a suppressed message if no channel found

@@ -1,9 +1,12 @@
-from django.contrib import admin
+from django.contrib import admin, messages
+from django.utils import timezone
 
+from .demo_bookings import confirm_demo_booking, set_demo_booking_status
 from .models import (
     AdmissionEnquiry,
     Broadcast,
     ContactMessage,
+    DemoBooking,
     InboundMessage,
     Message,
     MessageEvent,
@@ -49,6 +52,79 @@ class ContactMessageAdmin(admin.ModelAdmin):
         "consent_ip_hash",
         "privacy_policy_version",
     )
+
+
+@admin.register(DemoBooking)
+class DemoBookingAdmin(admin.ModelAdmin):
+    list_display = (
+        "id",
+        "status",
+        "course",
+        "branch",
+        "preferred_date",
+        "preferred_time_band",
+        "enquiry",
+        "confirmed_slot_at",
+        "created_at",
+    )
+    list_filter = ("status", "preferred_time_band", "course", "branch", "preferred_date")
+    search_fields = (
+        "enquiry__student_name",
+        "enquiry__parent_name",
+        "enquiry__phone",
+        "enquiry__email",
+        "notes",
+    )
+    raw_id_fields = ("enquiry", "course", "branch", "handled_by")
+    readonly_fields = ("created_at", "updated_at")
+    actions = (
+        "confirm_with_slot_now",
+        "mark_cancelled",
+        "mark_converted_manual",
+    )
+
+    @admin.action(description="Confirm with slot = now (audit + notify guardian)")
+    def confirm_with_slot_now(self, request, queryset):
+        ok = 0
+        for booking in queryset:
+            try:
+                confirm_demo_booking(
+                    booking=booking,
+                    confirmed_slot_at=timezone.now(),
+                    actor=request.user,
+                )
+                ok += 1
+            except ValueError as exc:
+                self.message_user(request, str(exc), messages.ERROR)
+        self.message_user(request, f"Confirmed {ok} booking(s).", messages.SUCCESS)
+
+    @admin.action(description="Mark cancelled (audit-logged)")
+    def mark_cancelled(self, request, queryset):
+        for booking in queryset:
+            set_demo_booking_status(
+                booking=booking,
+                status=DemoBooking.Status.CANCELLED,
+                actor=request.user,
+            )
+        self.message_user(request, f"Cancelled {queryset.count()} booking(s).")
+
+    @admin.action(
+        description="Mark CONVERTED (manual — does NOT create a student; see TODO in docs)"
+    )
+    def mark_converted_manual(self, request, queryset):
+        for booking in queryset:
+            set_demo_booking_status(
+                booking=booking,
+                status=DemoBooking.Status.CONVERTED,
+                actor=request.user,
+                notes="Marked converted manually; complete admission via existing student flow.",
+            )
+        self.message_user(
+            request,
+            "Marked converted. TODO: link StudentProfile via existing admission flow "
+            "(no auto-enrolment).",
+            messages.WARNING,
+        )
 
 
 @admin.register(MessageTemplate)
