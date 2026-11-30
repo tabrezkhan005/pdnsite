@@ -1,8 +1,11 @@
+export { AdmissionsEnquiry } from "@/components/public/AdmissionsEnquiry";
 export { Breadcrumbs } from "@/components/public/Breadcrumbs";
 export { BranchCard } from "@/components/public/BranchCard";
+export { ContactForm } from "@/components/public/ContactForm";
 export { CourseCard } from "@/components/public/CourseCard";
 export { EmptyState } from "@/components/public/EmptyState";
 export { EnquireCta } from "@/components/public/EnquireCta";
+export { EnquiryForm } from "@/components/public/EnquiryForm";
 export { ErrorState } from "@/components/public/ErrorState";
 export { EventCard } from "@/components/public/EventCard";
 export { FacultyCard } from "@/components/public/FacultyCard";
