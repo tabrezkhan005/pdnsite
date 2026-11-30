@@ -47,6 +47,11 @@ def main() -> None:
         action="store_true",
         help="Hit APIs via frontend /api rewrite instead of backend origin",
     )
+    parser.add_argument(
+        "--api-only",
+        action="store_true",
+        help="Skip frontend HTML home check (API/smoke only; for local staging API)",
+    )
     args = parser.parse_args()
 
     fe = args.frontend_url.rstrip("/")
@@ -58,10 +63,13 @@ def main() -> None:
         fail(f"health → {r.status_code} {r.text[:200]}")
     ok("Backend /health/")
 
-    r = requests.get(fe + "/", timeout=30)
-    if r.status_code != 200:
-        fail(f"frontend / → {r.status_code}")
-    ok("Frontend home")
+    if not args.api_only:
+        r = requests.get(fe + "/", timeout=30)
+        if r.status_code != 200:
+            fail(f"frontend / → {r.status_code}")
+        ok("Frontend home")
+    else:
+        ok("Frontend home skipped (--api-only)")
 
     session = requests.Session()
     session.headers.update({"Referer": fe + "/"})

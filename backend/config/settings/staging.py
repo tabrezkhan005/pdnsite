@@ -20,15 +20,17 @@ from .env_utils import validate_staging_settings
 DEBUG = False
 
 # ---------------------------------------------------------------------------
-# Security — same posture as production for the Railway HTTPS proxy
+# Security — same posture as production for the Railway HTTPS proxy.
+# Local Docker staging verification may set SECURE_SSL_REDIRECT=0 and
+# SESSION/CSRF_COOKIE_SECURE=0 for plain HTTP (never do this on Railway).
 # ---------------------------------------------------------------------------
-SECURE_SSL_REDIRECT = True
+SECURE_SSL_REDIRECT = env.bool("SECURE_SSL_REDIRECT", default=True)
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
-SECURE_HSTS_SECONDS = 3_600  # shorter than prod; still forces HTTPS
+SECURE_HSTS_SECONDS = env.int("SECURE_HSTS_SECONDS", default=3_600)
 SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 SECURE_CONTENT_TYPE_NOSNIFF = True
-SESSION_COOKIE_SECURE = True
-CSRF_COOKIE_SECURE = True
+SESSION_COOKIE_SECURE = env.bool("SESSION_COOKIE_SECURE", default=True)
+CSRF_COOKIE_SECURE = env.bool("CSRF_COOKIE_SECURE", default=True)
 SECURE_BROWSER_XSS_FILTER = True
 
 SESSION_COOKIE_DOMAIN = env("SESSION_COOKIE_DOMAIN", default=None)
@@ -51,7 +53,7 @@ USE_FAKE_PAYMENT_GATEWAY = env(
 USE_FAKE_COMMUNICATIONS = env("USE_FAKE_COMMUNICATIONS", default=True)
 
 # ---------------------------------------------------------------------------
-# S3-compatible media (R2 / S3) when credentials present
+# Media: S3/R2 when credentials present; else local disk (ephemeral on Railway)
 # ---------------------------------------------------------------------------
 if AWS_ACCESS_KEY_ID:  # noqa: F405
     STORAGES["default"] = {  # noqa: F405
@@ -60,6 +62,10 @@ if AWS_ACCESS_KEY_ID:  # noqa: F405
     AWS_DEFAULT_ACL = None
     AWS_S3_OBJECT_PARAMETERS = {"CacheControl": "max-age=86400"}
     AWS_QUERYSTRING_AUTH = False
+else:
+    STORAGES["default"] = {  # noqa: F405
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    }
 
 # ---------------------------------------------------------------------------
 # Email — console-safe default when fakes on; Anymail when configured
@@ -91,6 +97,23 @@ if _sentry_dsn:
     )
 
 LOGGING["root"]["level"] = "INFO"  # noqa: F405
+
+# ---------------------------------------------------------------------------
+# Throttles — relaxed for school-owner demos (still rate-limited)
+# ---------------------------------------------------------------------------
+REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"].update(  # noqa: F405
+    {
+        "anon": "120/minute",
+        "user": "300/minute",
+        "enquiry": "30/hour",
+        "contact": "30/hour",
+        "demo_booking": "20/hour",
+        "otp_request": "60/hour",
+        "login": "60/hour",
+    }
+)
+OTP_REQUEST_THROTTLE_RATE = "60/hour"
+LOGIN_THROTTLE_RATE = "60/hour"
 
 # ---------------------------------------------------------------------------
 # Boot-time safety

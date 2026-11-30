@@ -17,11 +17,25 @@ from .serializers import (
 
 
 class OTPRequestThrottle(AnonRateThrottle):
-    rate = "5/hour"
+    """Override via settings.OTP_REQUEST_THROTTLE_RATE (staging relaxes for demos)."""
+
+    scope = "otp_request"
+
+    def get_rate(self):
+        from django.conf import settings
+
+        return getattr(settings, "OTP_REQUEST_THROTTLE_RATE", None) or "5/hour"
 
 
 class LoginThrottle(AnonRateThrottle):
-    rate = "10/hour"
+    """Override via settings.LOGIN_THROTTLE_RATE (staging relaxes for demos)."""
+
+    scope = "login"
+
+    def get_rate(self):
+        from django.conf import settings
+
+        return getattr(settings, "LOGIN_THROTTLE_RATE", None) or "10/hour"
 
 
 class DetailSerializer(serializers.Serializer):

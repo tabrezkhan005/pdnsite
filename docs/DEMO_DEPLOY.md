@@ -197,6 +197,7 @@ Reply with any overrides, then say **continue** for STAGE 1 (backend verificatio
 - STAGE 5: `seed_demo` / `reset_demo` (staging or local DEBUG only; refuse production). Idempotent fictional dataset + credentials in `docs/DEMO_SCRIPT.md`.
 - STAGE 6: Railway `releaseCommand` migrate + `docs/RAILWAY_CHECKLIST.md`; Next `/api` rewrites + `BACKEND_URL`; build fails if API down (`frontend/scripts/check-api.mjs`); smoke + proxy auth scripts under `scripts/`; CI includes `demo-*`.
 - STAGE 7: `docs/DEMO_SCRIPT.md` (15–20 min phone walkthrough), `DEMO_FAQ.md`, `PRE_DEMO_CHECKLIST.md`, `ACCOUNTS_AND_PAPERWORK.md`.
+- STAGE 8: Local staging Docker smoke **PASS** (API-only); staging SSL/cookie env overrides + filesystem media fallback + relaxed demo throttles; smoke `--api-only`. Handoff: **`docs/DEMO_READINESS.md`**.
 
 ---
 
