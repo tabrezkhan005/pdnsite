@@ -1062,6 +1062,28 @@ paths:
               schema:
                 $ref: '#/components/schemas/NotificationPreference'
           description: ''
+  /api/v1/communications/templates/:
+    get:
+      operationId: communications_templates_list
+      description: Admin list of message templates for broadcast composition.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - communications
+      security:
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedMessageTemplateList'
+          description: ''
   /api/v1/content/events/:
     get:
       operationId: content_events_list
@@ -1480,6 +1502,20 @@ components:
       required:
       - phone
       - student_name
+    ApprovalStatusEnum:
+      enum:
+      - DRAFT
+      - SUBMITTED
+      - APPROVED
+      - REJECTED
+      - PAUSED
+      type: string
+      description: |-
+        * `DRAFT` - Draft
+        * `SUBMITTED` - Submitted
+        * `APPROVED` - Approved
+        * `REJECTED` - Rejected
+        * `PAUSED` - Paused
     AttendanceSummary:
       type: object
       properties:
@@ -1544,6 +1580,9 @@ components:
         template:
           type: string
           format: uuid
+        template_key:
+          type: string
+          readOnly: true
         audience_filter:
           description: Filter criteria for audience
         status:
@@ -1576,6 +1615,7 @@ components:
       - sent_count
       - status
       - template
+      - template_key
     BroadcastStatusEnum:
       enum:
       - DRAFT
@@ -1592,6 +1632,24 @@ components:
         * `SENDING` - Sending
         * `COMPLETED` - Completed
         * `CANCELLED` - Cancelled
+    CategoryEnum:
+      enum:
+      - UTILITY
+      - AUTHENTICATION
+      - MARKETING
+      type: string
+      description: |-
+        * `UTILITY` - Utility
+        * `AUTHENTICATION` - Authentication
+        * `MARKETING` - Marketing
+    ChannelEnum:
+      enum:
+      - WHATSAPP
+      - EMAIL
+      type: string
+      description: |-
+        * `WHATSAPP` - WhatsApp
+        * `EMAIL` - Email
     ContactMessage:
       type: object
       properties:
@@ -1773,6 +1831,7 @@ components:
           readOnly: true
         is_deleted:
           type: boolean
+          default: false
         deleted_at:
           type: string
           format: date-time
@@ -1838,11 +1897,8 @@ components:
           nullable: true
       required:
       - created_at
-      - fee_plan
       - guardian
       - id
-      - period_end
-      - period_start
       - student
       - updated_at
     InvoiceStatusEnum:
@@ -2002,6 +2058,32 @@ components:
           format: uri
       required:
       - meeting_url
+    MessageTemplate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        key:
+          type: string
+          description: Internal key, e.g. fee_invoice_issued
+          maxLength: 100
+        channel:
+          $ref: '#/components/schemas/ChannelEnum'
+        category:
+          $ref: '#/components/schemas/CategoryEnum'
+        approval_status:
+          $ref: '#/components/schemas/ApprovalStatusEnum'
+        is_active:
+          type: boolean
+        body_preview:
+          type: string
+      required:
+      - category
+      - channel
+      - id
+      - key
     MethodEnum:
       enum:
       - ONLINE
@@ -2270,6 +2352,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/LeaveRequest'
+    PaginatedMessageTemplateList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageTemplate'
     PaginatedPageList:
       type: object
       required:
@@ -2352,6 +2457,9 @@ components:
         template:
           type: string
           format: uuid
+        template_key:
+          type: string
+          readOnly: true
         audience_filter:
           description: Filter criteria for audience
         status:
@@ -2573,6 +2681,9 @@ components:
         batch:
           type: string
           format: uuid
+        batch_name:
+          type: string
+          readOnly: true
         starts_at:
           type: string
           format: date-time
@@ -2596,6 +2707,7 @@ components:
           type: boolean
       required:
       - batch
+      - batch_name
       - ends_at
       - id
       - mode
@@ -2678,8 +2790,16 @@ components:
           maxLength: 15
         role:
           $ref: '#/components/schemas/RoleEnum'
+        children:
+          type: string
+          readOnly: true
+        student_profile:
+          type: string
+          readOnly: true
       required:
+      - children
       - id
+      - student_profile
       - username
   securitySchemes:
     cookieAuth:
