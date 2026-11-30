@@ -7,6 +7,7 @@ export { ErrorState } from "@/components/public/ErrorState";
 export { EventCard } from "@/components/public/EventCard";
 export { FacultyCard } from "@/components/public/FacultyCard";
 export { GalleryGrid } from "@/components/public/GalleryGrid";
+export { HomeHero } from "@/components/public/HomeHero";
 export { MotifDivider } from "@/components/public/MotifDivider";
 export { PageHero } from "@/components/public/PageHero";
 export { Prose } from "@/components/public/Prose";
