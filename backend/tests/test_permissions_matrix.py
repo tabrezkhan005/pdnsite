@@ -238,3 +238,61 @@ def test_matrix_public_certificate_verify_anonymous(setup_data):
     resp = client.get(url)
     assert resp.status_code == 200
     assert "student_name" not in resp.json()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "role,expected",
+    [
+        ("admin", 201),
+        ("teacher", 201),
+        ("guardian", 201),
+        ("student", 201),
+        ("anonymous", 201),
+    ],
+)
+def test_matrix_demo_booking_post(with_student_users, setup_data, role, expected, settings):
+    settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["demo_booking"] = "100/minute"
+    from unittest.mock import patch
+
+    from django.utils import timezone
+
+    client = APIClient()
+    users = {
+        "admin": with_student_users["admin"],
+        "teacher": with_student_users["teacher"],
+        "guardian": with_student_users["guardian"],
+        "student": with_student_users["student_user"],
+        "anonymous": None,
+    }
+    user = users[role]
+    if user:
+        _auth(client, user)
+    phones = {
+        "admin": "+919811100001",
+        "teacher": "+919811100002",
+        "guardian": "+919811100003",
+        "student": "+919811100004",
+        "anonymous": "+919811100005",
+    }
+    body = {
+        "student_name": "Matrix Child",
+        "parent_name": "Matrix Parent",
+        "email": f"matrix-{role}@example.com",
+        "phone": phones[role],
+        "course": setup_data["course"].slug,
+        "preferred_date": str(timezone.localdate() + datetime.timedelta(days=10)),
+        "preferred_time_band": "MORNING",
+        "consent_given": True,
+        "website": "",
+    }
+    with patch("apps.communications.demo_bookings.notify"):
+        resp = client.post(reverse("demo-booking-list"), body, format="json")
+    assert _codes_ok(resp, expected), (role, resp.status_code, getattr(resp, "data", None))
+
+
+@pytest.mark.django_db
+def test_matrix_public_gallery_get_anonymous():
+    client = APIClient()
+    resp = client.get(reverse("galleryitem-list"))
+    assert resp.status_code == 200

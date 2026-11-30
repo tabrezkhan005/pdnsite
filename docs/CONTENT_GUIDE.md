@@ -4,88 +4,96 @@ Plain-language instructions for updating the public website from **Django admin*
 
 ## How long until changes appear?
 
-Public pages refresh from the API about **every 60 seconds** (ISR). After you save and publish in admin, wait up to a minute, then hard-refresh the browser. If something still looks old, wait another minute or ask the developer to purge the cache.
+Public pages refresh from the API about **every 60 seconds** (ISR). After you save and publish in admin, wait up to a minute, then hard-refresh the browser. If something still looks old, wait another minute or ask the developer to purge the cache / CDN (see `docs/RUNBOOK.md`).
 
-## Before you publish photos of students
+## Consent for photos and names of children (required)
 
-- Get **guardian consent** before publishing identifiable photos of children.
-- The gallery currently only has an **Published** flag — there is no separate consent checkbox in the system yet. Treat “Published” as your promise that consent (and school policy) allows the photo to be public.
-- Prefer group/stage shots over close-ups of young children when possible.
-- Never publish private addresses, phone numbers of guardians, or school portal screenshots.
+Anything that shows a **child’s image** or a **child’s real name** on the public site must stay **unpublished** until consent is confirmed and recorded.
+
+### What “consent confirmed” means
+
+Staff tick **Consent confirmed** only after a guardian (or rights-holder) has clearly agreed that this specific photo/name may appear on the public website. Record **who** agreed and **how** in **Consent note** (e.g. “Mother Priya — signed form 2026-03-12” or “Father — WhatsApp confirmation 2026-03-12”). The system stores **who** in admin confirmed it and **when**.
+
+### What you must collect before ticking consent
+
+1. Who gave permission (name + relationship).
+2. How (signed form, email, WhatsApp — keep a copy offline/in school files).
+3. That they understand the photo/name will be on the public website.
+4. For testimonials: a **display name** the guardian approved for public use (initials or first name only is fine). Never publish the internal student name field.
+
+The website **cannot** publish when `contains_minors` is true and consent is not confirmed, or when `alt_text` is missing (and for testimonials, when `display_name` is blank). Admin save will reject invalid publishes; the public API also hides unsafe rows even if a database flag were wrong.
+
+Default: **Contains minors = Yes**. Only untick if you are certain no minors appear.
+
+---
 
 ## Recommended image sizes
 
 | Use | Suggested size | Format | Notes |
 |-----|----------------|--------|-------|
-| Home hero (replace placeholder) | 1920×1080 or larger | JPG/WebP | Wide, warm lighting; faces not required |
-| Course / event cover | 1600×900 | JPG/WebP | 16:9 works well |
-| Faculty portrait | 1200×1600 | JPG/WebP | 3:4 portrait, clear face |
-| Gallery | 1600px on the long edge | JPG/WebP | Keep under ~1.5 MB each |
-| Testimonial avatar (optional) | 400×400 | JPG/WebP | Square crop |
+| Home hero | 1920×1080 or larger | JPG/WebP | Wide; faces not required |
+| Course / event cover | 1600×900 | JPG/WebP | 16:9 |
+| Faculty portrait | 1200×1600 | JPG/WebP | 3:4 |
+| Gallery | 1600px on the long edge | JPG/WebP | Under ~1.5 MB; max dimensions enforced in admin |
+| Testimonial image (optional) | 400×400 | JPG/WebP | Square |
 
-Avoid HEIC from phones unless converted. Name files clearly, e.g. `gnt-arangetram-2026-01.jpg`.
+Uploads strip EXIF/GPS automatically. Avoid HEIC unless converted.
 
 ---
 
 ## Add a branch
 
-1. Open Django admin → **Branches**.
-2. Add name, slug (URL piece), address, phone, optional email and Google Maps link.
-3. Tick **Active** and set display order.
-4. Save. Check `/branches` and `/branches/your-slug` after ~1 minute.
+1. Admin → **Branches** — name, slug, address, phone, optional email/map, **Active**.
+2. Link faculty via each faculty member’s **Faculty branches** inline (`is_primary` for their main centre).
+3. Check `/branches` after ~1 minute.
 
 ## Add a course
 
-1. Admin → **Courses**.
-2. Fill title, slug, short description, full description, duration, monthly fee in **paise** (₹1500 = `150000`), optional image.
-3. Tick **Active**.
-4. Save. Check `/courses`.
-
-> Age groups and weekly timings are managed in batches/levels inside academics and are **not** shown on the public course page yet.
+1. Admin → **Courses** — title, slug, descriptions, duration, **fee overview** (public text, e.g. “From ₹1,500/month”).
+2. Optional: age group min/max; levels with short descriptions (inline).
+3. Prefer **fee overview** over legacy **monthly fee** (paise). Monthly fee is deprecated and not linked to billing/`FeePlan` — keep them in sync manually if you still use both.
+4. Public schedule comes from **active batches** (days/times/branch/level only — no class sizes or teacher phone numbers).
 
 ## Add a faculty member
 
-1. Admin → **Faculty**.
-2. Name, role, bio, portrait image, display order, **Active**.
-3. Save. Check `/faculty`.
-
-> Faculty are not linked to a branch in the system yet — the website lists everyone school-wide.
+1. Admin → **Faculty** — name, role, bio, portrait, **Active**.
+2. Add **Faculty branches** (through table) so they appear on branch pages.
+3. Public API shows a short bio excerpt, not necessarily the full bio text on every card.
 
 ## Add an event
 
-1. Admin → **Events**.
-2. Title, slug, description, start (and optional end), location, optional image.
-3. Tick **Published**.
-4. Save. Upcoming vs past is decided by the dates on `/events`.
+1. Admin → **Events** — title, slug, description, dates, location.
+2. If you add a **cover image**: fill `alt_text`, set minors/consent fields, confirm consent before publishing.
+3. Extra event photos: add **Gallery items** with the event linked.
 
-## Add a gallery photo
+## Publish a gallery item (checklist)
 
-1. Admin → **Gallery items**.
-2. Title, image, optional description, display order.
-3. Tick **Published** only when consent/policy allows.
-4. Save. Check `/gallery` and the home gallery strip.
-
-> Category / event filters are not available until those fields are added in the backend.
+1. Admin → **Gallery categories** (create if needed) → **Gallery items**.
+2. Title, image, optional description, category, optional event link, display order, **credit**.
+3. Write meaningful **alt text** (required to publish).
+4. Confirm **contains minors** (default yes).
+5. Collect consent → fill **consent note** → admin action **Confirm media consent** (or set fields carefully).
+6. Only then tick **Published** and save.
+7. Check `/gallery?category=…` after ~1 minute.
 
 ## Add a testimonial
 
 1. Admin → **Testimonials**.
-2. Student name, optional course name, quote text, optional image/video URL, rating, display order.
-3. Tick **Published**.
-4. Save. Check `/testimonials`.
+2. Internal **student name** (never public).
+3. Guardian-approved **display name** (required to publish).
+4. Quote, optional course, image/video, rating.
+5. If image: `alt_text` + consent rules as above.
+6. Confirm consent → publish. Public site shows `display_name` only.
 
 ## Edit About / Achievements pages
 
-1. Admin → **Pages**.
-2. Create or edit a page with slug `about` or `achievements`.
-3. Put the body text in **Content** (plain text; blank lines make paragraphs).
-4. Tick **Published**.
-5. If no published page exists, the website shows a safe fallback draft.
+1. Admin → **Pages** — slug `about` or `achievements`, content, **Published**.
 
-## Admissions enquiries
+## Admissions, contact, demo bookings
 
-Families submit forms on `/admissions`. You read them in admin under **Admission enquiries**. Demo class requests include preferred time in the message — there is no live calendar yet.
+- `/admissions` and `/contact` require the family to tick consent; you read rows in **Admission enquiries** / **Contact messages** (consent metadata is read-only).
+- **Demo bookings** appear under that admin section. Confirming a slot emails the guardian; WhatsApp stays draft until Meta approves the template. Marking **Converted** does **not** create a student — finish admission in the normal student flow, then mark converted and note the student id.
 
 ## Need help?
 
-Technical notes: `docs/FRONTEND_DESIGN.md`, `docs/PUBLIC_SITE_A11Y_SEO.md`, `docs/CONTENT_REQUESTS.md`.
+`docs/PUBLIC_SITE_BACKEND.md`, `docs/RUNBOOK.md` (withdraw consent), `docs/API.md`.

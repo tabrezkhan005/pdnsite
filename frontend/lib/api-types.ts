@@ -523,6 +523,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/communications/demo-bookings/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * @description Public create-only demo booking. Never lists or retrieves others' bookings.
+         *     Never auto-confirms — status is always REQUESTED on create.
+         */
+        post: operations["communications_demo_bookings_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communications/enquiries/": {
         parameters: {
             query?: never;
@@ -603,7 +623,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Public API to list and retrieve published events. */
+        /** @description Public API to list and retrieve published events (consent-safe). */
         get: operations["content_events_list"];
         put?: never;
         post?: never;
@@ -620,7 +640,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Public API to list and retrieve published events. */
+        /** @description Public API to list and retrieve published events (consent-safe). */
         get: operations["content_events_retrieve"];
         put?: never;
         post?: never;
@@ -637,8 +657,48 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Public API to list and retrieve published gallery items. */
+        /**
+         * @description Public gallery.
+         *
+         *     Filters: ?category=<slug>&event=<event-slug>
+         *     Ordering is stable: display_order, -created_at.
+         *     Only original image URL is returned (no server-side variants).
+         */
         get: operations["content_gallery_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/gallery-categories/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Active gallery categories for public filters. */
+        get: operations["content_gallery_categories_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/content/gallery-categories/{slug}/": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Active gallery categories for public filters. */
+        get: operations["content_gallery_categories_retrieve"];
         put?: never;
         post?: never;
         delete?: never;
@@ -654,7 +714,13 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Public API to list and retrieve published gallery items. */
+        /**
+         * @description Public gallery.
+         *
+         *     Filters: ?category=<slug>&event=<event-slug>
+         *     Ordering is stable: display_order, -created_at.
+         *     Only original image URL is returned (no server-side variants).
+         */
         get: operations["content_gallery_retrieve"];
         put?: never;
         post?: never;
@@ -705,7 +771,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Public API to list and retrieve published testimonials. */
+        /** @description Public testimonials — display_name only; never student_name. */
         get: operations["content_testimonials_list"];
         put?: never;
         post?: never;
@@ -722,7 +788,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Public API to list and retrieve published testimonials. */
+        /** @description Public testimonials — display_name only; never student_name. */
         get: operations["content_testimonials_retrieve"];
         put?: never;
         post?: never;
@@ -876,6 +942,7 @@ export interface components {
             message?: string;
             /** @default  */
             website: string;
+            consent_given: boolean;
         };
         /**
          * @description * `DRAFT` - Draft
@@ -908,6 +975,7 @@ export interface components {
              */
             map_url?: string;
             display_order?: number;
+            readonly faculty: components["schemas"]["PublicFacultyOnBranch"][];
         };
         Broadcast: {
             /** Format: uuid */
@@ -958,6 +1026,7 @@ export interface components {
             message: string;
             /** @default  */
             website: string;
+            consent_given: boolean;
         };
         Course: {
             /** Format: uuid */
@@ -968,11 +1037,49 @@ export interface components {
             short_description?: string;
             /** @description e.g., '6 months', '1 year' */
             duration: string;
-            /** @description Fee in paise (e.g. 150000 = ₹1500) */
+            /** @description Minimum age in years (inclusive), if applicable. */
+            age_group_min?: number | null;
+            /** @description Maximum age in years (inclusive), if applicable. */
+            age_group_max?: number | null;
+            /** @description Editorial public fee blurb (e.g. 'From ₹1,500/month'). Separate from FeePlan — admin keeps them in sync; never drives billing. */
+            fee_overview?: string;
+            /** @description DEPRECATED: use fee_overview for public display. Not linked to FeePlan/billing. Remove after frontend migrates. */
             monthly_fee?: number | null;
             /** Format: uri */
             image?: string | null;
             display_order?: number;
+            readonly levels: components["schemas"]["PublicLevel"][];
+            /** @description Derived from active Batches. No enrollee counts; no teacher/staff personal details (Batch.teacher is StaffProfile). */
+            readonly schedule_overview: {
+                days_of_week?: number[];
+                time_band?: string;
+                branch?: {
+                    slug?: string;
+                    name?: string;
+                };
+                level?: {
+                    name?: string;
+                };
+                mode?: string;
+            }[];
+        };
+        /** @description Public create-only payload. Response is limited to id + status. */
+        DemoBookingCreate: {
+            student_name: string;
+            parent_name?: string;
+            /** Format: email */
+            email?: string;
+            phone: string;
+            course: string;
+            branch?: string | null;
+            /** Format: date */
+            preferred_date: string;
+            preferred_time_band: components["schemas"]["PreferredTimeBandEnum"];
+            /** @default  */
+            alternative_note: string;
+            consent_given: boolean;
+            /** @default  */
+            website: string;
         };
         Detail: {
             detail: string;
@@ -990,6 +1097,9 @@ export interface components {
             location?: string;
             /** Format: uri */
             image?: string | null;
+            /** @description Required to publish when an image is shown publicly. */
+            alt_text?: string;
+            credit?: string | null;
         };
         Faculty: {
             /** Format: uuid */
@@ -997,10 +1107,22 @@ export interface components {
             name: string;
             /** @description e.g. 'Senior Instructor', 'Director' */
             role: string;
-            bio?: string;
+            readonly bio_short: string;
             /** Format: uri */
             image?: string | null;
             display_order?: number;
+            readonly branches: components["schemas"]["PublicBranchRef"][];
+        };
+        GalleryCategory: {
+            /** Format: uuid */
+            readonly id: string;
+            slug: string;
+            name: string;
+            display_order?: number;
+        };
+        GalleryCategoryNested: {
+            slug: string;
+            name: string;
         };
         GalleryItem: {
             /** Format: uuid */
@@ -1010,6 +1132,11 @@ export interface components {
             image: string;
             description?: string;
             display_order?: number;
+            readonly category: components["schemas"]["GalleryCategoryNested"];
+            readonly event: string;
+            /** @description Required to publish when an image is shown publicly. */
+            alt_text?: string;
+            credit?: string | null;
         };
         Invoice: {
             /** Format: uuid */
@@ -1247,6 +1374,21 @@ export interface components {
             previous?: string | null;
             results: components["schemas"]["Faculty"][];
         };
+        PaginatedGalleryCategoryList: {
+            /** @example 123 */
+            count: number;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=4
+             */
+            next?: string | null;
+            /**
+             * Format: uri
+             * @example http://api.example.org/accounts/?page=2
+             */
+            previous?: string | null;
+            results: components["schemas"]["GalleryCategory"][];
+        };
         PaginatedGalleryItemList: {
             /** @example 123 */
             count: number;
@@ -1438,6 +1580,19 @@ export interface components {
          * @enum {string}
          */
         PaymentStatusEnum: "CREATED" | "PENDING" | "CAPTURED" | "FAILED" | "REFUNDED" | "PARTIALLY_REFUNDED";
+        /**
+         * @description * `MORNING` - Morning
+         *     * `AFTERNOON` - Afternoon
+         *     * `EVENING` - Evening
+         * @enum {string}
+         */
+        PreferredTimeBandEnum: "MORNING" | "AFTERNOON" | "EVENING";
+        PublicBranchRef: {
+            /** Format: uuid */
+            readonly id: string;
+            slug: string;
+            name: string;
+        };
         PublicCertificate: {
             certificate_type: string | null;
             title: string | null;
@@ -1447,6 +1602,21 @@ export interface components {
             status: string;
             student_name?: string;
             certificate_number?: string | null;
+        };
+        PublicFacultyOnBranch: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            /** @description e.g. 'Senior Instructor', 'Director' */
+            role: string;
+            /** Format: uri */
+            image?: string | null;
+            readonly bio_short: string;
+        };
+        PublicLevel: {
+            name: string;
+            order?: number;
+            short_description?: string;
         };
         /**
          * @description * `ADMIN` - Admin
@@ -1484,7 +1654,8 @@ export interface components {
         Testimonial: {
             /** Format: uuid */
             readonly id: string;
-            student_name: string;
+            /** @description Guardian-approved public name. Required to publish. */
+            display_name?: string;
             course_name?: string;
             text: string;
             /**
@@ -2421,6 +2592,31 @@ export interface operations {
             };
         };
     };
+    communications_demo_bookings_create: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoBookingCreate"];
+                "application/x-www-form-urlencoded": components["schemas"]["DemoBookingCreate"];
+                "multipart/form-data": components["schemas"]["DemoBookingCreate"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoBookingCreate"];
+                };
+            };
+        };
+    };
     communications_enquiries_create: {
         parameters: {
             query?: never;
@@ -2598,6 +2794,49 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PaginatedGalleryItemList"];
+                };
+            };
+        };
+    };
+    content_gallery_categories_list: {
+        parameters: {
+            query?: {
+                /** @description A page number within the paginated result set. */
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaginatedGalleryCategoryList"];
+                };
+            };
+        };
+    };
+    content_gallery_categories_retrieve: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GalleryCategory"];
                 };
             };
         };

@@ -964,6 +964,36 @@ paths:
               schema:
                 $ref: '#/components/schemas/ContactMessage'
           description: ''
+  /api/v1/communications/demo-bookings/:
+    post:
+      operationId: communications_demo_bookings_create
+      description: |-
+        Public create-only demo booking. Never lists or retrieves others' bookings.
+        Never auto-confirms — status is always REQUESTED on create.
+      tags:
+      - communications
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoBookingCreate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DemoBookingCreate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DemoBookingCreate'
+        required: true
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoBookingCreate'
+          description: ''
   /api/v1/communications/enquiries/:
     post:
       operationId: communications_enquiries_create
@@ -1087,7 +1117,7 @@ paths:
   /api/v1/content/events/:
     get:
       operationId: content_events_list
-      description: Public API to list and retrieve published events.
+      description: Public API to list and retrieve published events (consent-safe).
       parameters:
       - name: page
         required: false
@@ -1110,7 +1140,7 @@ paths:
   /api/v1/content/events/{slug}/:
     get:
       operationId: content_events_retrieve
-      description: Public API to list and retrieve published events.
+      description: Public API to list and retrieve published events (consent-safe).
       parameters:
       - in: path
         name: slug
@@ -1132,7 +1162,12 @@ paths:
   /api/v1/content/gallery/:
     get:
       operationId: content_gallery_list
-      description: Public API to list and retrieve published gallery items.
+      description: |-
+        Public gallery.
+
+        Filters: ?category=<slug>&event=<event-slug>
+        Ordering is stable: display_order, -created_at.
+        Only original image URL is returned (no server-side variants).
       parameters:
       - name: page
         required: false
@@ -1152,10 +1187,60 @@ paths:
               schema:
                 $ref: '#/components/schemas/PaginatedGalleryItemList'
           description: ''
+  /api/v1/content/gallery-categories/:
+    get:
+      operationId: content_gallery_categories_list
+      description: Active gallery categories for public filters.
+      parameters:
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedGalleryCategoryList'
+          description: ''
+  /api/v1/content/gallery-categories/{slug}/:
+    get:
+      operationId: content_gallery_categories_retrieve
+      description: Active gallery categories for public filters.
+      parameters:
+      - in: path
+        name: slug
+        schema:
+          type: string
+        required: true
+      tags:
+      - content
+      security:
+      - cookieAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GalleryCategory'
+          description: ''
   /api/v1/content/gallery/{id}/:
     get:
       operationId: content_gallery_retrieve
-      description: Public API to list and retrieve published gallery items.
+      description: |-
+        Public gallery.
+
+        Filters: ?category=<slug>&event=<event-slug>
+        Ordering is stable: display_order, -created_at.
+        Only original image URL is returned (no server-side variants).
       parameters:
       - in: path
         name: id
@@ -1224,7 +1309,7 @@ paths:
   /api/v1/content/testimonials/:
     get:
       operationId: content_testimonials_list
-      description: Public API to list and retrieve published testimonials.
+      description: Public testimonials — display_name only; never student_name.
       parameters:
       - name: page
         required: false
@@ -1247,7 +1332,7 @@ paths:
   /api/v1/content/testimonials/{id}/:
     get:
       operationId: content_testimonials_retrieve
-      description: Public API to list and retrieve published testimonials.
+      description: Public testimonials — display_name only; never student_name.
       parameters:
       - in: path
         name: id
@@ -1499,7 +1584,11 @@ components:
           type: string
           writeOnly: true
           default: ''
+        consent_given:
+          type: boolean
+          writeOnly: true
       required:
+      - consent_given
       - phone
       - student_name
     ApprovalStatusEnum:
@@ -1561,8 +1650,14 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+        faculty:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicFacultyOnBranch'
+          readOnly: true
       required:
       - address
+      - faculty
       - id
       - name
       - phone
@@ -1672,7 +1767,11 @@ components:
           type: string
           writeOnly: true
           default: ''
+        consent_given:
+          type: boolean
+          writeOnly: true
       required:
+      - consent_given
       - email
       - message
       - name
@@ -1700,12 +1799,27 @@ components:
           type: string
           description: e.g., '6 months', '1 year'
           maxLength: 100
-        monthly_fee:
+        age_group_min:
           type: integer
-          maximum: 2147483647
+          maximum: 32767
           minimum: 0
           nullable: true
-          description: Fee in paise (e.g. 150000 = ₹1500)
+          description: Minimum age in years (inclusive), if applicable.
+        age_group_max:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          nullable: true
+          description: Maximum age in years (inclusive), if applicable.
+        fee_overview:
+          type: string
+          description: Editorial public fee blurb (e.g. 'From ₹1,500/month'). Separate
+            from FeePlan — admin keeps them in sync; never drives billing.
+        monthly_fee:
+          type: integer
+          nullable: true
+          description: 'DEPRECATED: use fee_overview for public display. Not linked
+            to FeePlan/billing. Remove after frontend migrates.'
         image:
           type: string
           format: uri
@@ -1714,12 +1828,90 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+        levels:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicLevel'
+          readOnly: true
+        schedule_overview:
+          type: array
+          items:
+            type: object
+            properties:
+              days_of_week:
+                type: array
+                items:
+                  type: integer
+              time_band:
+                type: string
+              branch:
+                type: object
+                properties:
+                  slug:
+                    type: string
+                  name:
+                    type: string
+              level:
+                type: object
+                properties:
+                  name:
+                    type: string
+              mode:
+                type: string
+          description: Derived from active Batches. No enrollee counts; no teacher/staff
+            personal details (Batch.teacher is StaffProfile).
+          readOnly: true
       required:
       - description
       - duration
       - id
+      - levels
+      - schedule_overview
       - slug
       - title
+    DemoBookingCreate:
+      type: object
+      description: Public create-only payload. Response is limited to id + status.
+      properties:
+        student_name:
+          type: string
+          maxLength: 255
+        parent_name:
+          type: string
+          maxLength: 255
+        email:
+          type: string
+          format: email
+        phone:
+          type: string
+          maxLength: 50
+        course:
+          type: string
+        branch:
+          type: string
+          nullable: true
+        preferred_date:
+          type: string
+          format: date
+        preferred_time_band:
+          $ref: '#/components/schemas/PreferredTimeBandEnum'
+        alternative_note:
+          type: string
+          default: ''
+        consent_given:
+          type: boolean
+          writeOnly: true
+        website:
+          type: string
+          writeOnly: true
+          default: ''
+      required:
+      - consent_given
+      - course
+      - phone
+      - preferred_date
+      - preferred_time_band
+      - student_name
     Detail:
       type: object
       properties:
@@ -1757,6 +1949,14 @@ components:
           type: string
           format: uri
           nullable: true
+        alt_text:
+          type: string
+          description: Required to publish when an image is shown publicly.
+          maxLength: 255
+        credit:
+          type: string
+          nullable: true
+          maxLength: 255
       required:
       - description
       - id
@@ -1777,8 +1977,9 @@ components:
           type: string
           description: e.g. 'Senior Instructor', 'Director'
           maxLength: 255
-        bio:
+        bio_short:
           type: string
+          readOnly: true
         image:
           type: string
           format: uri
@@ -1787,10 +1988,52 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+        branches:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicBranchRef'
+          readOnly: true
       required:
+      - bio_short
+      - branches
       - id
       - name
       - role
+    GalleryCategory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 255
+        display_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - name
+      - slug
+    GalleryCategoryNested:
+      type: object
+      properties:
+        slug:
+          type: string
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 255
+      required:
+      - name
+      - slug
     GalleryItem:
       type: object
       properties:
@@ -1810,7 +2053,24 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+        category:
+          allOf:
+          - $ref: '#/components/schemas/GalleryCategoryNested'
+          readOnly: true
+        event:
+          type: string
+          readOnly: true
+        alt_text:
+          type: string
+          description: Required to publish when an image is shown publicly.
+          maxLength: 255
+        credit:
+          type: string
+          nullable: true
+          maxLength: 255
       required:
+      - category
+      - event
       - id
       - image
       - title
@@ -2283,6 +2543,29 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Faculty'
+    PaginatedGalleryCategoryList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/GalleryCategory'
     PaginatedGalleryItemList:
       type: object
       required:
@@ -2631,6 +2914,34 @@ components:
         * `FAILED` - Failed
         * `REFUNDED` - Refunded
         * `PARTIALLY_REFUNDED` - Partially Refunded
+    PreferredTimeBandEnum:
+      enum:
+      - MORNING
+      - AFTERNOON
+      - EVENING
+      type: string
+      description: |-
+        * `MORNING` - Morning
+        * `AFTERNOON` - Afternoon
+        * `EVENING` - Evening
+    PublicBranchRef:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        slug:
+          type: string
+          maxLength: 255
+          pattern: ^[-a-zA-Z0-9_]+$
+        name:
+          type: string
+          maxLength: 255
+      required:
+      - id
+      - name
+      - slug
     PublicCertificate:
       type: object
       properties:
@@ -2659,6 +2970,47 @@ components:
       - school_name
       - status
       - title
+    PublicFacultyOnBranch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        role:
+          type: string
+          description: e.g. 'Senior Instructor', 'Director'
+          maxLength: 255
+        image:
+          type: string
+          format: uri
+          nullable: true
+        bio_short:
+          type: string
+          readOnly: true
+      required:
+      - bio_short
+      - id
+      - name
+      - role
+    PublicLevel:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 255
+        order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        short_description:
+          type: string
+          maxLength: 500
+      required:
+      - name
     RoleEnum:
       enum:
       - ADMIN
@@ -2729,8 +3081,9 @@ components:
           type: string
           format: uuid
           readOnly: true
-        student_name:
+        display_name:
           type: string
+          description: Guardian-approved public name. Required to publish.
           maxLength: 255
         course_name:
           type: string
@@ -2757,7 +3110,6 @@ components:
           minimum: 0
       required:
       - id
-      - student_name
       - text
     User:
       type: object

@@ -30,6 +30,8 @@ Expected codes: `200`/`201` success, `400` validation, `401`/`403` denied, `404`
 | `/api/v1/academics/certificates/{id}/verify/` | GET | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
 | `/api/v1/communications/enquiries/` | POST | 201 | 201 | 201 | 201 | 201 | 201 | 201§ |
 | `/api/v1/communications/contact/` | POST | 201 | 201 | 201 | 201 | 201 | 201 | 201§ |
+| `/api/v1/communications/demo-bookings/` | POST | 201 | 201 | 201 | 201 | 201 | 201 | 201¶ |
+| `/api/v1/content/gallery/` | GET | 200 | 200 | 200 | 200 | 200 | 200 | 200 |
 | `/api/v1/attendance/sessions/` | GET | 200 | 200 | 200 | 200 | 200 | 200 | 401/403 |
 | `/api/v1/attendance/leaves/` | GET | 200 | 200 | 200 | 200 | 200 | 200 | 401/403 |
 | `/api/v1/auth/me/` | GET | 200 | 200 | 200 | 200 | 200 | 200 | 401/403 |
@@ -37,7 +39,8 @@ Expected codes: `200`/`201` success, `400` validation, `401`/`403` denied, `404`
 \* Student may pay only for themselves when they have a login.  
 † Teachers see invoice rows only when `StaffProfile.can_record_payments` (offline recording); otherwise empty 200.  
 ‡ Other guardian sees an empty list (scoped), not another family's invoices.  
-§ Public forms: honeypot + dedicated per-IP throttle scopes `enquiry` / `contact`.
+§ Public forms: honeypot + dedicated per-IP throttle scopes `enquiry` / `contact`; require `consent_given: true`.  
+¶ Demo bookings: same consent/honeypot; throttle scope `demo_booking`; create-only (no public GET of others' bookings).
 
 ## Access rules (summary)
 

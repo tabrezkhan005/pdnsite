@@ -1,15 +1,30 @@
 import random
 from datetime import date, time, timedelta
+from io import BytesIO
 
 from django.conf import settings
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
+from PIL import Image
 
-from apps.academics.models import Batch, Branch, ClassSession, Course, Enrollment, Level
+from apps.academics.models import (
+    Batch,
+    Branch,
+    ClassSession,
+    Course,
+    Enrollment,
+    Faculty,
+    FacultyBranch,
+    Level,
+)
 from apps.academics.services import enroll_student, generate_sessions
 from apps.accounts.models import GuardianProfile, StaffProfile, StudentProfile, User
 from apps.attendance.models import Attendance
+from apps.communications.demo_bookings import ensure_demo_booking_templates
+from apps.communications.models import AdmissionEnquiry, DemoBooking
+from apps.content.models import Event, GalleryCategory, GalleryItem, Testimonial
 
 
 class Command(BaseCommand):
@@ -35,23 +50,67 @@ class Command(BaseCommand):
 
     def _clear_data(self):
         User.objects.exclude(is_superuser=True).delete()
-        Branch.objects.all().delete()
-        Course.objects.all().delete()
-        # Dependent objects cascade delete usually, but doing it safely.
+        DemoBooking.objects.all().delete()
+        AdmissionEnquiry.objects.all().delete()
+        GalleryItem.objects.all().delete()
+        GalleryCategory.objects.all().delete()
+        Event.all_objects.all().hard_delete()
+        Testimonial.objects.all().delete()
+        Faculty.all_objects.all().hard_delete()
+        Branch.all_objects.all().hard_delete()
+        Course.all_objects.all().hard_delete()
+
+    def _tiny_jpeg(self, name: str = "seed.jpg") -> SimpleUploadedFile:
+        buf = BytesIO()
+        Image.new("RGB", (64, 48), (180, 60, 40)).save(buf, format="JPEG")
+        return SimpleUploadedFile(name, buf.getvalue(), content_type="image/jpeg")
 
     def _seed_data(self):
         # 1. Base entities
-        branch_gnt = Branch.objects.create(name="Guntur", slug="gnt", code="GNT", address="Guntur Main")
-        branch_hyd = Branch.objects.create(name="Hyderabad", slug="hyd", code="HYD", address="Hyd Branch")
+        branch_gnt = Branch.objects.create(
+            name="Guntur", slug="gnt", code="GNT", address="Guntur Main", phone="+918000000001"
+        )
+        branch_hyd = Branch.objects.create(
+            name="Hyderabad", slug="hyd", code="HYD", address="Hyd Branch", phone="+918000000002"
+        )
 
-        c1 = Course.objects.create(title="Kuchipudi Core", slug="kc", duration="1 year")
-        c2 = Course.objects.create(title="Bharatanatyam Basics", slug="bb", duration="6 months")
-        c3 = Course.objects.create(title="Carnatic Music", slug="cm", duration="1 year")
+        c1 = Course.objects.create(
+            title="Kuchipudi Core",
+            slug="kc",
+            duration="1 year",
+            description="Core Kuchipudi programme.",
+            short_description="Classical Kuchipudi",
+            fee_overview="From ₹2,000/month (editorial — not FeePlan)",
+            monthly_fee=200000,
+            age_group_min=6,
+            age_group_max=18,
+        )
+        c2 = Course.objects.create(
+            title="Bharatanatyam Basics",
+            slug="bb",
+            duration="6 months",
+            description="Intro to Bharatanatyam.",
+            fee_overview="From ₹1,500/month",
+            monthly_fee=150000,
+            age_group_min=5,
+            age_group_max=14,
+        )
+        c3 = Course.objects.create(
+            title="Carnatic Music",
+            slug="cm",
+            duration="1 year",
+            description="Vocal foundations.",
+            fee_overview="Contact us for fees",
+        )
 
-        l1 = Level.objects.create(course=c1, name="Beginner", order=1)
-        Level.objects.create(course=c1, name="Intermediate", order=2)
-        l3 = Level.objects.create(course=c2, name="Level 1", order=1)
-        l4 = Level.objects.create(course=c3, name="Vocal 1", order=1)
+        l1 = Level.objects.create(
+            course=c1, name="Beginner", order=1, short_description="Adavus and basics"
+        )
+        Level.objects.create(
+            course=c1, name="Intermediate", order=2, short_description="Items and abhinaya"
+        )
+        l3 = Level.objects.create(course=c2, name="Level 1", order=1, short_description="Foundation")
+        l4 = Level.objects.create(course=c3, name="Vocal 1", order=1, short_description="Sarali")
 
         # 2. Staff (10)
         staff_profiles = []
@@ -155,3 +214,101 @@ class Command(BaseCommand):
                         source=Attendance.Source.MANUAL,
                         marked_by=batch.teacher.user
                     )
+
+        # 6. Public faculty ↔ branches
+        fac = Faculty.objects.create(
+            name="Guru Seed",
+            role="Senior Instructor",
+            bio="Seed faculty bio for development previews.",
+            is_active=True,
+        )
+        FacultyBranch.objects.create(faculty=fac, branch=branch_gnt, is_primary=True)
+        FacultyBranch.objects.create(faculty=fac, branch=branch_hyd, is_primary=False)
+
+        # 7. Content: categories, consent-confirmed + unconfirmed gallery, demo booking
+        cat = GalleryCategory.objects.create(
+            name="Performances", slug="performances", display_order=1, is_active=True
+        )
+        event = Event.objects.create(
+            title="Seed Annual Day",
+            slug="seed-annual-day",
+            description="Development sample event.",
+            start_date=timezone.now() + timedelta(days=30),
+            is_published=True,
+            contains_minors=False,
+            consent_confirmed=False,
+            alt_text="",
+        )
+        GalleryItem.objects.create(
+            title="Confirmed stage photo",
+            image=self._tiny_jpeg("gallery-ok.jpg"),
+            description="Safe to show on public site.",
+            category=cat,
+            event=event,
+            is_published=True,
+            contains_minors=True,
+            consent_confirmed=True,
+            consent_note="Seed: guardian form on file (dev only).",
+            consent_confirmed_by=admin,
+            consent_confirmed_at=timezone.now(),
+            alt_text="Students on stage at annual day",
+            display_order=1,
+        )
+        GalleryItem.objects.create(
+            title="Unconfirmed draft photo",
+            image=self._tiny_jpeg("gallery-draft.jpg"),
+            description="Must not appear on public API.",
+            category=cat,
+            is_published=False,
+            contains_minors=True,
+            consent_confirmed=False,
+            alt_text="",
+            display_order=2,
+        )
+        Testimonial.objects.create(
+            student_name="Internal Child Name",
+            display_name="A. S.",
+            course_name="Kuchipudi Core",
+            text="Wonderful teachers and care.",
+            is_published=True,
+            contains_minors=True,
+            consent_confirmed=True,
+            consent_note="Seed guardian-approved display name.",
+            consent_confirmed_by=admin,
+            consent_confirmed_at=timezone.now(),
+            display_order=1,
+        )
+        Testimonial.objects.create(
+            student_name="Unpublished Child",
+            display_name="",
+            text="Waiting for consent.",
+            is_published=False,
+            contains_minors=True,
+            consent_confirmed=False,
+            display_order=2,
+        )
+
+        ensure_demo_booking_templates()
+        enquiry = AdmissionEnquiry.objects.create(
+            student_name="Demo Seed Child",
+            parent_name="Demo Parent",
+            email="demo.parent@example.com",
+            phone="+919811122233",
+            course_interest=c1.title,
+            consent_given=True,
+            consent_text_version=getattr(settings, "PUBLIC_CONSENT_TEXT_VERSION", "consent-2026-11-30"),
+            privacy_policy_version=getattr(
+                settings, "PUBLIC_PRIVACY_POLICY_VERSION", "privacy-2026-11-30"
+            ),
+            consent_given_at=timezone.now(),
+            consent_ip_hash="seed",
+        )
+        DemoBooking.objects.create(
+            enquiry=enquiry,
+            course=c1,
+            branch=branch_gnt,
+            preferred_date=timezone.localdate() + timedelta(days=14),
+            preferred_time_band=DemoBooking.TimeBand.EVENING,
+            status=DemoBooking.Status.REQUESTED,
+            alternative_note="Seed demo booking (dev only).",
+        )

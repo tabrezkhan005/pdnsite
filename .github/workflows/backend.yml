@@ -70,8 +70,10 @@ jobs:
       - name: Lint with ruff
         run: ruff check .
 
-      - name: OpenAPI schema (fail on errors)
-        run: python manage.py spectacular --file schema.yml --validate
+      - name: OpenAPI schema (fail on errors; must match committed schema.yml)
+        run: |
+          python manage.py spectacular --file schema.generated.yml --validate
+          diff -u schema.yml schema.generated.yml
 
       - name: pip-audit production requirements
         run: pip-audit -r requirements/base.txt --strict --desc on

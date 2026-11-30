@@ -23,12 +23,26 @@ Nightly dumps: GitHub Action `Nightly Postgres Backup` (`workflow_dispatch`; unc
 | Secret | Steps |
 | --- | --- |
 | `DJANGO_SECRET_KEY` | Generate ≥50 random chars → set on API/worker/beat → restart all three → users re-login. |
+| `IP_HASH_KEY` | Generate a **new dedicated** ≥32-char secret (**never** reuse `DJANGO_SECRET_KEY`) → set on API/worker/beat → restart. New enquiry/contact submissions get new HMAC digests; old `consent_ip_hash` values remain opaque and incomparable. |
 | `RAZORPAY_KEY_ID` / `RAZORPAY_KEY_SECRET` / `RAZORPAY_WEBHOOK_SECRET` | Create new keys in Razorpay → update env + webhook secret → restart API/worker → update frontend `NEXT_PUBLIC_RAZORPAY_KEY_ID` → redeploy frontend. |
 | `WHATSAPP_VERIFY_TOKEN` / `WHATSAPP_APP_SECRET` / token | Rotate in Meta app → update env → restart → re-verify webhook URL. |
 | `ANYMAIL_WEBHOOK_SECRET` / AWS SES keys | Rotate in AWS + anymail → update env → restart → confirm SNS subscription. |
 | `BACKUP_S3_*` | Rotate object-store keys → update GitHub Actions secrets. |
 
 After each rotation, hit `/health/` and send one fake/test provider event in staging first.
+
+## Guardian withdraws photo/name consent
+
+1. Identify the gallery item / event cover / testimonial in Django admin (use `docs/consent_unpublish_stage1.csv` IDs if migrating legacy rows).
+2. Admin action **Unpublish (audit-logged)** or clear **Published** and save (AuditLog `*.unpublished`). Optionally clear **Consent confirmed** and note the withdrawal in **Consent note**.
+3. Do **not** delete the row unless policy requires — keep the audit trail; unpublish is enough for the public API.
+4. Wait for frontend ISR (~60s) or purge:
+   - Next.js: revalidate the gallery/events/testimonials paths (or redeploy / `revalidatePath` if you have an on-demand hook).
+   - CDN (if any in front of `/media/` or the site): purge the image URL and the HTML pages that embedded it.
+5. Confirm the image is gone:
+   - `GET /api/v1/content/gallery/` (and event/testimonial endpoints) must **not** return the item id.
+   - Open the former public page URL and hard-refresh; image URL should 404 or no longer be referenced.
+6. If the file must be removed from storage too: delete the image field in admin after unpublish, then purge CDN for that object key.
 
 ## Investigate a failed or missing payment
 
@@ -70,6 +84,15 @@ After each rotation, hit `/health/` and send one fake/test provider event in sta
 1. Meta may set template to paused — reflected in `MessageTemplate.approval_status`.
 2. Pause outbound for that `key` until Meta re-approves (`PAUSED` / not `APPROVED`).
 3. Update body only through Meta + local `MessageTemplate` sync; never send unapproved names.
+4. Demo confirm (`demo_booking_confirmed`): WhatsApp stays **DRAFT** until Meta approval; guardians still get **email** via `notify()`. Suppressed WA messages use `error_detail=template not approved`.
+
+## Enquiry / contact retention
+
+- Settings: `ENQUIRY_RETENTION_DAYS` / `CONTACT_RETENTION_DAYS` (default 365). Applies to **unconverted** enquiries (`status != ENROLLED`) and contact messages only.
+- Dry-run (safe): `python manage.py purge_enquiries --dry-run`
+- Execute anonymisation (ops decision only): `python manage.py purge_enquiries --execute`
+- Celery beat runs a **weekly dry-run** by default; never flip to execute without an explicit ops change.
+- Admitted student PII lives on student/guardian records — not cleared by enquiry retention.
 
 ## Revoke a certificate
 

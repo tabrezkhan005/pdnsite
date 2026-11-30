@@ -165,9 +165,15 @@ Marking a booking `CONVERTED` does **not** create a `StudentProfile`. Complete a
 
 ---
 
-## STAGE 5 — Cleanup & handoff
+## STAGE 5 — Cleanup & handoff — DONE
 
-Schema validate + CI; docs (API, PERMISSIONS, CONTENT_GUIDE, RUNBOOK); seed; FE typegen report only; final report.
+See **`docs/PUBLIC_SITE_BACKEND_FINAL.md`** for migrations, FE touch list, and deferred items.
+
+- `backend/schema.yml` regenerated (0 errors); CI diffs committed schema vs generated.
+- Docs: `API.md`, `PERMISSIONS.md`, `CONTENT_GUIDE.md`, `RUNBOOK.md`.
+- Seed: categories, confirmed/unconfirmed gallery + testimonial, demo booking REQUESTED.
+- Permissions matrix: demo-booking POST + public gallery GET.
+- FE: `npm run generate:api` run; **no** hand edits to React forms/pages (listed in final report).
 
 ---
 
@@ -197,4 +203,5 @@ Then commit; STOP.
 - STAGE 1: **complete**.  
 - STAGE 2: **complete**.  
 - STAGE 3: **complete**.  
-- STAGE 4: **complete** — await “continue” for STAGE 5.
+- STAGE 4: **complete**.  
+- STAGE 5: **complete** — public-site backend gaps closed on this branch.
