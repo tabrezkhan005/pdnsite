@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   images: {
+    // Local Docker media is served from 127.0.0.1 — allow for demo/dev only.
+    dangerouslyAllowLocalIP: true,
     remotePatterns: [
       {
         protocol: "http",

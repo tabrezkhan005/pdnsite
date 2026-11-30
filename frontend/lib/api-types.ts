@@ -120,7 +120,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Public API to list and retrieve active faculty members. */
+        /**
+         * @description Public API to list and retrieve active faculty members.
+         *     List omits full bio; retrieve includes bio (D11).
+         */
         get: operations["academics_faculty_list"];
         put?: never;
         post?: never;
@@ -137,7 +140,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** @description Public API to list and retrieve active faculty members. */
+        /**
+         * @description Public API to list and retrieve active faculty members.
+         *     List omits full bio; retrieve includes bio (D11).
+         */
         get: operations["academics_faculty_retrieve"];
         put?: never;
         post?: never;
@@ -1113,6 +1119,20 @@ export interface components {
             display_order?: number;
             readonly branches: components["schemas"]["PublicBranchRef"][];
         };
+        /** @description List fields plus full bio for retrieve. */
+        FacultyDetail: {
+            /** Format: uuid */
+            readonly id: string;
+            name: string;
+            /** @description e.g. 'Senior Instructor', 'Director' */
+            role: string;
+            readonly bio_short: string;
+            /** Format: uri */
+            image?: string | null;
+            display_order?: number;
+            readonly branches: components["schemas"]["PublicBranchRef"][];
+            bio?: string;
+        };
         GalleryCategory: {
             /** Format: uuid */
             readonly id: string;
@@ -1868,7 +1888,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Faculty"];
+                    "application/json": components["schemas"]["FacultyDetail"];
                 };
             };
         };

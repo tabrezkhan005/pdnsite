@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { AdmissionsEnquiry } from "@/components/public/AdmissionsEnquiry";
 import { PageHero } from "@/components/public/PageHero";
-import { formatPaise } from "@/lib/format";
+import { PublicButton } from "@/components/public/PublicButton";
 import { getCourses, safeList } from "@/lib/public-api";
 import { buildMetadata } from "@/lib/seo";
 import { whatsappHref } from "@/lib/site";
@@ -18,7 +19,7 @@ export const metadata: Metadata = buildMetadata({
 const STEPS = [
   {
     title: "Enquire or book a demo",
-    body: "Tell us the student’s age and interest. Prefer a trial? Request a demo class with a preferred time.",
+    body: "Tell us the student’s age and interest. Prefer a trial? Request a demo class — we confirm the slot afterwards.",
   },
   {
     title: "We match a level and branch",
@@ -71,6 +72,11 @@ export default async function AdmissionsPage({ searchParams }: Props) {
                 </li>
               ))}
             </ol>
+            <div className="mt-6">
+              <PublicButton href="/demo" size="lg" variant="secondary">
+                Book a demo class
+              </PublicButton>
+            </div>
           </section>
 
           <section>
@@ -87,18 +93,17 @@ export default async function AdmissionsPage({ searchParams }: Props) {
                     className="flex flex-wrap items-baseline justify-between gap-2 px-4 py-3 text-sm"
                   >
                     <span className="font-medium text-pdn-ink">{course.title}</span>
-                    <span className="text-pdn-ink-muted">
-                      {course.monthly_fee != null
-                        ? `${formatPaise(course.monthly_fee)} / month · ${course.duration}`
-                        : `Fee on enquiry · ${course.duration}`}
+                    <span className="max-w-xs text-right text-pdn-ink-muted">
+                      {(course.fee_overview || "").trim() || "Fee on enquiry"}
+                      {course.duration ? ` · ${course.duration}` : ""}
                     </span>
                   </li>
                 ))}
               </ul>
             )}
             <p className="mt-3 text-sm text-pdn-ink-muted">
-              Amounts are indicative monthly course fees from the public catalogue. Concessions,
-              taxes, and one-time charges are confirmed at enrolment.
+              Editorial fee overview from the public catalogue — not a live invoice. Concessions and
+              one-time charges are confirmed at enrolment.
             </p>
           </section>
 
@@ -123,24 +128,30 @@ export default async function AdmissionsPage({ searchParams }: Props) {
             id="enquiry"
             className="scroll-mt-28 rounded-sm border border-pdn-border bg-pdn-paper p-5 sm:p-6"
           >
-            <h2 className="text-2xl text-pdn-ink">Enquiry & demo class</h2>
+            <h2 className="text-2xl text-pdn-ink">Enquiry</h2>
             <p className="mt-2 text-sm text-pdn-ink-muted">
-              Use the form for admissions questions or a demo request. Demo preferred times are
-              saved in the message — there is no live booking calendar yet. We do not send this
-              data to advertising or analytics vendors.
-            </p>
-            <p className="mt-3 text-sm">
-              <a href="#demo" className="text-pdn-vermilion underline-offset-2 hover:underline">
-                Jump to demo class mode
-              </a>
+              Ask about admissions. For a trial class use the{" "}
+              <Link href="/demo" className="text-pdn-vermilion underline-offset-2 hover:underline">
+                demo class request
+              </Link>
+              . We do not send this data to advertising or analytics vendors.
             </p>
             <div className="mt-6">
               <AdmissionsEnquiry courseOptions={courseOptions} defaultCourse={defaultCourse} />
             </div>
           </section>
 
-          <section id="demo" className="scroll-mt-28 sr-only" aria-hidden>
-            Demo class anchor for deep links
+          <section
+            id="demo"
+            className="scroll-mt-28 rounded-sm border border-pdn-border bg-pdn-sandal/40 p-5 sm:p-6"
+          >
+            <h2 className="text-xl text-pdn-ink">Demo class</h2>
+            <p className="mt-2 text-sm text-pdn-ink-muted">
+              Prefer a trial session first? Submit a request — confirmation happens after we reply.
+            </p>
+            <PublicButton href="/demo" className="mt-4" variant="secondary">
+              Go to demo booking form
+            </PublicButton>
           </section>
         </div>
       </div>

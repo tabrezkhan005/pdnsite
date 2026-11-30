@@ -11,10 +11,11 @@ export const PUBLIC_ROUTES = [
   "/testimonials",
   "/achievements",
   "/admissions",
+  "/demo",
   "/contact",
   "/privacy",
   "/terms",
   "/refund",
 ] as const;
 
-export const A11Y_SAMPLE_ROUTES = ["/", "/courses", "/gallery", "/admissions", "/contact"] as const;
+export const A11Y_SAMPLE_ROUTES = ["/", "/courses", "/gallery", "/admissions", "/demo", "/contact"] as const;

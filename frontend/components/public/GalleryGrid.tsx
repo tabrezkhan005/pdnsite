@@ -78,31 +78,40 @@ export function GalleryGrid({ items, className }: GalleryGridProps) {
   if (!items.length) return null;
 
   const active = activeIndex !== null ? items[activeIndex] : null;
-  const altFor = (item: GalleryItem) =>
-    item.description?.trim() || item.title || "Gallery photograph";
+  const activeAlt = (active?.alt_text || "").trim();
 
   return (
     <>
       <ul className={cn("grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4", className)}>
-        {items.map((item, index) => (
-          <li key={item.id}>
-            <button
-              type="button"
-              className="group relative aspect-square w-full overflow-hidden rounded-sm border border-pdn-border bg-pdn-sandal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pdn-focus"
-              onClick={(e) => open(index, e.currentTarget)}
-              aria-label={`Open photograph: ${item.title}`}
-            >
-              <Image
-                src={item.image}
-                alt={altFor(item)}
-                fill
-                loading="lazy"
-                sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                className="object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
-              />
-            </button>
-          </li>
-        ))}
+        {items.map((item, index) => {
+          const alt = (item.alt_text || "").trim();
+          return (
+            <li key={item.id}>
+              <button
+                type="button"
+                className="group relative aspect-square w-full overflow-hidden rounded-sm border border-pdn-border bg-pdn-sandal focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-pdn-focus"
+                onClick={(e) => open(index, e.currentTarget)}
+                aria-label={`Open photograph: ${item.title}`}
+                disabled={!alt}
+              >
+                {alt ? (
+                  <Image
+                    src={item.image}
+                    alt={alt}
+                    fill
+                    loading="lazy"
+                    sizes="(max-width: 768px) 50vw, (max-width: 1024px) 33vw, 25vw"
+                    className="object-cover transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center p-3 text-center text-xs text-pdn-ink-muted">
+                    {item.title}
+                  </div>
+                )}
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
       {active && activeIndex !== null ? (
@@ -133,14 +142,20 @@ export function GalleryGrid({ items, className }: GalleryGridProps) {
               </button>
             </div>
             <div className="relative mx-auto aspect-[4/3] max-h-[70vh] w-full bg-pdn-sandal">
-              <Image
-                src={active.image}
-                alt={altFor(active)}
-                fill
-                sizes="(max-width: 1024px) 100vw, 896px"
-                className="object-contain"
-                priority
-              />
+              {activeAlt ? (
+                <Image
+                  src={active.image}
+                  alt={activeAlt}
+                  fill
+                  sizes="(max-width: 1024px) 100vw, 896px"
+                  className="object-contain"
+                  priority
+                />
+              ) : (
+                <div className="flex h-full items-center justify-center text-sm text-pdn-ink-muted">
+                  Image unavailable without alt text.
+                </div>
+              )}
             </div>
             {active.description ? (
               <p className="mt-3 text-sm text-pdn-ink-muted">{active.description}</p>

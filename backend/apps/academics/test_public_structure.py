@@ -12,10 +12,12 @@ from apps.academics.models import Batch, Branch, Course, Faculty, FacultyBranch,
 from apps.academics.serializers import (
     PUBLIC_BRANCH_FIELDS,
     PUBLIC_COURSE_FIELDS,
+    PUBLIC_FACULTY_DETAIL_FIELDS,
     PUBLIC_FACULTY_FIELDS,
     PUBLIC_SCHEDULE_KEYS,
     BranchSerializer,
     CourseSerializer,
+    FacultyDetailSerializer,
     FacultySerializer,
 )
 from apps.accounts.models import StaffProfile, User
@@ -121,6 +123,19 @@ def test_faculty_exposes_branches_and_bio_short(api, public_structure):
     assert slugs == {"guntur", "vijayawada"}
     for b in row["branches"]:
         assert set(b.keys()) == {"id", "slug", "name"}
+
+
+@pytest.mark.django_db
+def test_faculty_detail_includes_full_bio(api, public_structure):
+    assert FacultyDetailSerializer.Meta.fields == list(PUBLIC_FACULTY_DETAIL_FIELDS)
+    assert FacultySerializer.Meta.fields == list(PUBLIC_FACULTY_FIELDS)
+    fid = public_structure["faculty"].id
+    resp = api.get(f"/api/v1/academics/faculty/{fid}/")
+    assert resp.status_code == 200
+    row = resp.json()
+    assert set(row.keys()) == set(PUBLIC_FACULTY_DETAIL_FIELDS)
+    assert row["bio"] == public_structure["faculty"].bio
+    assert "bio_short" in row
 
 
 @pytest.mark.django_db

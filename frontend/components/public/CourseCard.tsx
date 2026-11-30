@@ -1,11 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Course } from "@/lib/public-api";
-import { formatPaise } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 export function CourseCard({ course, className }: { course: Course; className?: string }) {
-  const fee = formatPaise(course.monthly_fee, { fallback: "" });
+  const feeOverview = (course.fee_overview || "").trim();
 
   return (
     <article
@@ -39,7 +38,11 @@ export function CourseCard({ course, className }: { course: Course; className?: 
           ) : null}
           <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-pdn-border pt-4 text-sm">
             <span className="text-pdn-ink-muted">{course.duration}</span>
-            {fee ? <span className="font-medium text-pdn-vermilion">{fee}/mo</span> : null}
+            {feeOverview ? (
+              <span className="line-clamp-2 max-w-[12rem] text-right font-medium text-pdn-vermilion">
+                {feeOverview}
+              </span>
+            ) : null}
           </div>
         </div>
         <span className="sr-only">View course details</span>

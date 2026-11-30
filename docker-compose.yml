@@ -67,8 +67,8 @@ services:
       DATABASE_URL: postgres://pdn:pdn@postgres:5432/pdn
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/0
-      CORS_ALLOWED_ORIGINS: "http://localhost:3000"
-      CSRF_TRUSTED_ORIGINS: "http://localhost:3000,http://localhost:8000"
+      CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
+      CSRF_TRUSTED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8000,http://127.0.0.1:8000"
       FRONTEND_URL: "http://localhost:3000"
       CONSENT_UNPUBLISH_REPORT_PATH: /repo-docs/consent_unpublish_stage1.csv
       IP_HASH_KEY: docker-compose-ip-hash-key-not-secret-key
@@ -97,8 +97,8 @@ services:
       DATABASE_URL: postgres://pdn:pdn@postgres:5432/pdn
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/0
-      CORS_ALLOWED_ORIGINS: "http://localhost:3000"
-      CSRF_TRUSTED_ORIGINS: "http://localhost:3000,http://localhost:8000"
+      CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
+      CSRF_TRUSTED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8000,http://127.0.0.1:8000"
       FRONTEND_URL: "http://localhost:3000"
     depends_on:
       postgres:
@@ -125,8 +125,8 @@ services:
       DATABASE_URL: postgres://pdn:pdn@postgres:5432/pdn
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/0
-      CORS_ALLOWED_ORIGINS: "http://localhost:3000"
-      CSRF_TRUSTED_ORIGINS: "http://localhost:3000,http://localhost:8000"
+      CORS_ALLOWED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000"
+      CSRF_TRUSTED_ORIGINS: "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8000,http://127.0.0.1:8000"
       FRONTEND_URL: "http://localhost:3000"
     depends_on:
       postgres:

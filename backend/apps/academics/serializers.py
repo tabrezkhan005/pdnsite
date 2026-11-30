@@ -28,6 +28,9 @@ PUBLIC_FACULTY_FIELDS = (
     "branches",
 )
 
+# Detail retrieve only — full bio for faculty pages (D11). List stays without bio.
+PUBLIC_FACULTY_DETAIL_FIELDS = PUBLIC_FACULTY_FIELDS + ("bio",)
+
 PUBLIC_COURSE_FIELDS = (
     "id",
     "title",
@@ -146,6 +149,13 @@ class FacultySerializer(serializers.ModelSerializer):
         data = PublicBranchRefSerializer(branches, many=True).data
         cache[obj.pk] = data
         return data
+
+
+class FacultyDetailSerializer(FacultySerializer):
+    """List fields plus full bio for retrieve."""
+
+    class Meta(FacultySerializer.Meta):
+        fields = list(PUBLIC_FACULTY_DETAIL_FIELDS)
 
 
 class CourseSerializer(serializers.ModelSerializer):

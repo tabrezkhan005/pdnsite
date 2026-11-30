@@ -180,15 +180,19 @@ Railway disks are **ephemeral**. Local `MEDIA_ROOT` is lost on every redeploy.
 | **D8** | OTP visibility | Admin-only demo outbox / helper under staging; impossible under production (tests) |
 | **D9** | Build vs API | Fail Vercel build if API unreachable (no silent empty public site) |
 | **D10** | Beat replicas | Always **1**; keep existing Redis locks on money tasks |
-| **D11** | Faculty detail `bio` | **Backend gap found in STAGE 1:** public faculty serializer only returns `bio_short`. STAGE 3 needs full `bio` on detail. Prefer adding retrieve-only `bio` (list stays `bio_short` only) in STAGE 2/3 — do not invent FE-side full text. |
+| **D11** | Faculty detail `bio` | **DONE in STAGE 3:** retrieve-only `bio` via `FacultyDetailSerializer`; list stays without `bio`. |
+| **D12** | Empty `display_name` | Show **“A parent”** (never other name fields). |
+| **D13** | `monthly_fee` in UI | Ignored; display `fee_overview` only. |
 
 Reply with any overrides, then say **continue** for STAGE 1 (backend verification).
 
 ---
 
-## STAGE 1 note (2026-11-30)
+## STAGE 1–3 notes
 
-Verification **PASS** — see `docs/BACKEND_VERIFICATION.md`. D1–D10 treated as accepted defaults. D11 open.
+- STAGE 1 verification **PASS** — `docs/BACKEND_VERIFICATION.md`.
+- STAGE 2 plan — `docs/FRONTEND_SYNC_PLAN.md`.
+- STAGE 3: D11–D13 applied. Frontend `images.dangerouslyAllowLocalIP` is **true** for local Docker media (`127.0.0.1:8000`). On Vercel/production with a public CDN/R2 host, set it back to **false** (default) and rely on `remotePatterns` for the storage domain only.
 
 ---
 

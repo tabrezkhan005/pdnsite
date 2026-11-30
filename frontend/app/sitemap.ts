@@ -20,6 +20,7 @@ const STATIC_PATHS = [
   "/testimonials",
   "/achievements",
   "/admissions",
+  "/demo",
   "/contact",
   "/privacy",
   "/terms",

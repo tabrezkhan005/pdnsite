@@ -65,10 +65,12 @@ Production settings **do not load** `backend/.env`. Inject variables on the serv
 
 | Variable | Required | Notes |
 | --- | --- | --- |
-| `NEXT_PUBLIC_API_URL` | ✓ | e.g. `https://api.example.com/api` (used by the shared axios client) |
+| `NEXT_PUBLIC_API_URL` | ✓ | e.g. `https://api.example.com/api` or `/api` under same-origin rewrite (see `docs/DEMO_DEPLOY.md`) |
 | `NEXT_PUBLIC_SITE_URL` | ✓ in prod | Canonical site origin for sitemap, robots, Open Graph (e.g. `https://www.example.com`) |
 | `NEXT_PUBLIC_WHATSAPP_NUMBER` | optional | Digits with country code; enables floating WhatsApp FAB + footer chat link |
 | `NEXT_PUBLIC_RAZORPAY_KEY_ID` | ✓ for checkout | Publishable key only |
+| `NEXT_PUBLIC_DEMO_MODE` | demo only | `true` shows the demo banner (STAGE 4); omit in production |
+| `BACKEND_URL` / `API_ORIGIN` | demo/prod SSR | Server-only Railway origin for ISR/build when browser uses same-origin `/api` |
 
 Copy `frontend/.env.example` to `frontend/.env.local` for local development. Do not put server secrets in `NEXT_PUBLIC_*` values.
 

@@ -91,8 +91,9 @@ Uploads strip EXIF/GPS automatically. Avoid HEIC unless converted.
 
 ## Admissions, contact, demo bookings
 
-- `/admissions` and `/contact` require the family to tick consent; you read rows in **Admission enquiries** / **Contact messages** (consent metadata is read-only).
-- **Demo bookings** appear under that admin section. Confirming a slot emails the guardian; WhatsApp stays draft until Meta approves the template. Marking **Converted** does **not** create a student — finish admission in the normal student flow, then mark converted and note the student id.
+- `/admissions` (enquiry) and `/contact` require the family to tick consent; you read rows in **Admission enquiries** / **Contact messages** (consent metadata is read-only).
+- Public demo requests go to **`/demo`** (also linked from Home, Admissions, and course pages). Rows appear under **Demo bookings**. Confirming a slot emails the guardian; WhatsApp stays draft until Meta approves the template. Marking **Converted** does **not** create a student — finish admission in the normal student flow, then mark converted and note the student id.
+- Gallery filters: `/gallery?category=<slug>&event=<event-slug>&page=2`.
 
 ## Need help?
 

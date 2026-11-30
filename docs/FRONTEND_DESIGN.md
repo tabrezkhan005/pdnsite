@@ -265,7 +265,7 @@ Stop and request these if Stage 2–4 cannot proceed honestly:
 
 1. **Gallery consent** — model has `is_published` only; **no guardian consent flag**, no category, no `event` FK. Filtering “by category or event” and “respects consent flags” cannot be done without backend fields. Proposed: `guardian_consent` (bool), `category` (slug/choices), optional `event` FK; API must only return `is_published=True` (already) **and** consent true if consent is required.
 2. **Faculty ↔ branch** — Faculty has no branch relation; “faculty at that branch” cannot be sourced from the API.
-3. **Course age group / levels / schedule** — Course serializer exposes title, descriptions, duration, monthly_fee, image. Levels/batches exist in DB but are **not** on the public Course schema. Age group field does not exist.
+3. **Course age group / levels / schedule** — Public courses expose `fee_overview` (prefer over deprecated `monthly_fee`), `levels`, `schedule_overview`, and age range. Never show enrollee counts. Empty batches → friendly empty copy. Faculty list uses `bio_short`; detail retrieve includes full `bio` (D11). Testimonials use `display_name` only (fallback label “A parent”).
 4. **Event gallery** — Event has a single `image`; no related gallery items.
 5. **Achievements / press** — no dedicated model; use `content/pages` slugs (e.g. `achievements`) unless you want a model.
 6. **Demo class booking** — no booking model; Stage 4 will use enquiry with `course_interest` + preferred time in `message`. A real booking system would need: preferred datetime, branch, course/batch, guardian contact, capacity, confirmation message.

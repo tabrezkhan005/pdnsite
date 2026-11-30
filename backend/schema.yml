@@ -152,7 +152,9 @@ paths:
   /api/v1/academics/faculty/:
     get:
       operationId: academics_faculty_list
-      description: Public API to list and retrieve active faculty members.
+      description: |-
+        Public API to list and retrieve active faculty members.
+        List omits full bio; retrieve includes bio (D11).
       parameters:
       - name: page
         required: false
@@ -175,7 +177,9 @@ paths:
   /api/v1/academics/faculty/{id}/:
     get:
       operationId: academics_faculty_retrieve
-      description: Public API to list and retrieve active faculty members.
+      description: |-
+        Public API to list and retrieve active faculty members.
+        List omits full bio; retrieve includes bio (D11).
       parameters:
       - in: path
         name: id
@@ -194,7 +198,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/Faculty'
+                $ref: '#/components/schemas/FacultyDetail'
           description: ''
   /api/v1/attendance/leaves/:
     get:
@@ -1993,6 +1997,45 @@ components:
           items:
             $ref: '#/components/schemas/PublicBranchRef'
           readOnly: true
+      required:
+      - bio_short
+      - branches
+      - id
+      - name
+      - role
+    FacultyDetail:
+      type: object
+      description: List fields plus full bio for retrieve.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          maxLength: 255
+        role:
+          type: string
+          description: e.g. 'Senior Instructor', 'Director'
+          maxLength: 255
+        bio_short:
+          type: string
+          readOnly: true
+        image:
+          type: string
+          format: uri
+          nullable: true
+        display_order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        branches:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicBranchRef'
+          readOnly: true
+        bio:
+          type: string
       required:
       - bio_short
       - branches

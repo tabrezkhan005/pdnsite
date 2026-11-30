@@ -17,6 +17,7 @@ export const PUBLIC_NAV = [
 
 export const FOOTER_QUICK_LINKS = [
   { href: "/admissions", label: "Admissions" },
+  { href: "/demo", label: "Demo class" },
   { href: "/testimonials", label: "Testimonials" },
   { href: "/achievements", label: "Achievements" },
 ] as const;

@@ -13,6 +13,7 @@ from .models import Branch, Certificate, Course, Faculty
 from .serializers import (
     BranchSerializer,
     CourseSerializer,
+    FacultyDetailSerializer,
     FacultySerializer,
     IssueCertificateResponseSerializer,
     IssueCertificateSerializer,
@@ -132,11 +133,17 @@ class CourseViewSet(viewsets.ReadOnlyModelViewSet):
 class FacultyViewSet(viewsets.ReadOnlyModelViewSet):
     """
     Public API to list and retrieve active faculty members.
+    List omits full bio; retrieve includes bio (D11).
     """
 
     queryset = Faculty.objects.none()
     serializer_class = FacultySerializer
     permission_classes = [permissions.AllowAny]
+
+    def get_serializer_class(self):
+        if self.action == "retrieve":
+            return FacultyDetailSerializer
+        return FacultySerializer
 
     def get_queryset(self):
         return (

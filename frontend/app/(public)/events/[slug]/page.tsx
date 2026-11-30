@@ -71,8 +71,8 @@ export default async function EventDetailPage({ params }: Props) {
       <JsonLd data={eventJsonLd(event)} />
       <PageHero
         title={event.title}
-        imageSrc={event.image}
-        imageAlt={event.image ? event.title : ""}
+        imageSrc={event.image && (event.alt_text || "").trim() ? event.image : undefined}
+        imageAlt={(event.alt_text || "").trim()}
         breadcrumbs={[
           { href: "/", label: "Home" },
           { href: "/events", label: "Events" },

@@ -18,7 +18,7 @@ export function EnquireCta({
           <PublicButton href="/admissions#enquiry" size="lg">
             Enquire
           </PublicButton>
-          <PublicButton href="/admissions#demo" size="lg" variant="secondary">
+          <PublicButton href="/demo" size="lg" variant="secondary">
             Book a Demo Class
           </PublicButton>
         </div>

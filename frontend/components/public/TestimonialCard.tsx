@@ -2,6 +2,8 @@ import Image from "next/image";
 import type { Testimonial } from "@/lib/public-api";
 import { cn } from "@/lib/utils";
 
+const FALLBACK_DISPLAY_NAME = "A parent";
+
 export function TestimonialCard({
   testimonial,
   className,
@@ -9,6 +11,8 @@ export function TestimonialCard({
   testimonial: Testimonial;
   className?: string;
 }) {
+  const name = (testimonial.display_name || "").trim() || FALLBACK_DISPLAY_NAME;
+
   return (
     <figure
       className={cn(
@@ -32,7 +36,7 @@ export function TestimonialCard({
           </div>
         ) : null}
         <div>
-          <p className="font-medium text-pdn-ink">{testimonial.student_name}</p>
+          <p className="font-medium text-pdn-ink">{name}</p>
           {testimonial.course_name ? (
             <p className="text-sm text-pdn-ink-muted">{testimonial.course_name}</p>
           ) : null}

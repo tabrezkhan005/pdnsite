@@ -92,9 +92,17 @@ export default async function FacultyDetailPage({ params }: Props) {
             </div>
           )}
         </div>
-        <div>
+        <div className="space-y-6">
+          {member.branches && member.branches.length > 0 ? (
+            <p className="text-sm text-pdn-ink-muted">
+              Branches:{" "}
+              {member.branches.map((b) => b.name).join(" · ")}
+            </p>
+          ) : null}
           {member.bio ? (
             <Prose content={member.bio} />
+          ) : member.bio_short ? (
+            <p className="text-pdn-ink-muted">{member.bio_short}</p>
           ) : (
             <p className="text-pdn-ink-muted">Biography coming soon.</p>
           )}

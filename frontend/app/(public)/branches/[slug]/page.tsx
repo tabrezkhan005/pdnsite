@@ -124,24 +124,46 @@ export default async function BranchDetailPage({ params }: Props) {
             </dl>
           </section>
 
-          <section className="rounded-sm border border-pdn-border bg-pdn-paper p-5 text-sm text-pdn-ink-muted">
-            <h2 className="text-lg text-pdn-ink">Class timings & faculty</h2>
-            <p className="mt-2">
-              Weekly timings are set per batch and are not yet published as a field on this API.
-              Faculty are listed school-wide — we do not yet store which teacher teaches at which
-              branch.
-            </p>
-            <p className="mt-3">
-              See our{" "}
-              <Link href="/faculty" className="text-pdn-vermilion underline-offset-2 hover:underline">
-                faculty
-              </Link>{" "}
-              page, or enquire and we will share the schedule for this branch.
-            </p>
+          <section>
+            <h2 className="text-lg text-pdn-ink">Faculty at this branch</h2>
+            {branch.faculty && branch.faculty.length > 0 ? (
+              <ul className="mt-4 space-y-3">
+                {branch.faculty.map((member) => (
+                  <li key={member.id} className="rounded-sm border border-pdn-border bg-pdn-paper p-4">
+                    <Link
+                      href={`/faculty/${member.id}`}
+                      className="font-medium text-pdn-ink hover:text-pdn-vermilion"
+                    >
+                      {member.name}
+                    </Link>
+                    <p className="text-sm text-pdn-ink-muted">{member.role}</p>
+                    {member.bio_short ? (
+                      <p className="mt-2 line-clamp-2 text-sm text-pdn-ink-muted">{member.bio_short}</p>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-pdn-ink-muted">
+                Faculty for this branch will appear here when linked in the catalogue. See the{" "}
+                <Link href="/faculty" className="text-pdn-vermilion underline-offset-2 hover:underline">
+                  faculty
+                </Link>{" "}
+                page for the full list.
+              </p>
+            )}
           </section>
 
           <PublicButton href="/admissions#enquiry" size="lg">
             Enquire at this branch
+          </PublicButton>
+          <PublicButton
+            href={`/demo?branch=${encodeURIComponent(branch.slug)}`}
+            size="lg"
+            variant="secondary"
+            className="mt-3"
+          >
+            Request a demo at this branch
           </PublicButton>
         </div>
 

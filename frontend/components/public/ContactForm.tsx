@@ -1,14 +1,10 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import Link from "next/link";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import apiClient from "@/lib/api";
-import { ensureCsrf } from "@/lib/csrf";
-import { applyApiFormErrors } from "@/lib/form-errors";
-import { PublicButton } from "@/components/public/PublicButton";
+import { ConsentCheckbox } from "@/components/public/ConsentCheckbox";
 import {
   ErrorSummary,
   FieldError,
@@ -17,6 +13,10 @@ import {
   FieldTextarea,
   HoneypotField,
 } from "@/components/public/FormField";
+import { PublicButton } from "@/components/public/PublicButton";
+import apiClient from "@/lib/api";
+import { ensureCsrf } from "@/lib/csrf";
+import { applyApiFormErrors } from "@/lib/form-errors";
 
 const contactSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(255),
@@ -25,8 +25,8 @@ const contactSchema = z.object({
   subject: z.string().trim().min(1, "Subject is required").max(255),
   message: z.string().trim().min(1, "Message is required").max(5000),
   website: z.string(),
-  privacy_consent: z.boolean().refine((value) => value === true, {
-    message: "You must agree to the Privacy Policy to continue",
+  consent_given: z.boolean().refine((value) => value === true, {
+    message: "Consent is required to submit this form.",
   }),
 });
 
@@ -55,7 +55,7 @@ export function ContactForm() {
       subject: "",
       message: "",
       website: "",
-      privacy_consent: false,
+      consent_given: false,
     },
   });
 
@@ -74,7 +74,7 @@ export function ContactForm() {
       phone: "Phone",
       subject: "Subject",
       message: "Message",
-      privacy_consent: "Privacy consent",
+      consent_given: "Privacy consent",
       root: "Form",
     };
     return Object.entries(errors)
@@ -97,6 +97,7 @@ export function ContactForm() {
         subject: values.subject,
         message: values.message,
         website: values.website || "",
+        consent_given: values.consent_given === true,
       });
       setDone(true);
     } catch (err) {
@@ -129,7 +130,7 @@ export function ContactForm() {
               subject: "",
               message: "",
               website: "",
-              privacy_consent: false,
+              consent_given: false,
             });
           }}
         >
@@ -219,34 +220,12 @@ export function ContactForm() {
 
       <HoneypotField inputProps={{ id: `${formId}-website`, ...register("website") }} />
 
-      <div className="flex items-start gap-3">
-        <input
-          id={`${formId}-privacy_consent`}
-          type="checkbox"
-          className="mt-1 size-4 rounded-sm border-pdn-border"
-          aria-invalid={Boolean(errors.privacy_consent)}
-          aria-describedby={
-            errors.privacy_consent ? `${formId}-privacy_consent-error` : undefined
-          }
-          {...register("privacy_consent")}
-        />
-        <div>
-          <label htmlFor={`${formId}-privacy_consent`} className="text-sm text-pdn-ink">
-            I have read the{" "}
-            <Link href="/privacy" className="text-pdn-vermilion underline-offset-2 hover:underline">
-              Privacy Policy
-            </Link>{" "}
-            and agree to be contacted about this message.{" "}
-            <span className="text-pdn-vermilion" aria-hidden>
-              *
-            </span>
-          </label>
-          <FieldError
-            id={`${formId}-privacy_consent-error`}
-            message={errors.privacy_consent?.message}
-          />
-        </div>
-      </div>
+      <ConsentCheckbox
+        id={`${formId}-consent_given`}
+        errorId={`${formId}-consent_given-error`}
+        errorMessage={errors.consent_given?.message}
+        inputProps={register("consent_given")}
+      />
 
       <PublicButton type="submit" size="lg" disabled={isSubmitting}>
         {isSubmitting ? "Sending…" : "Send message"}

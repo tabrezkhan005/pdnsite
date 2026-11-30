@@ -4,6 +4,8 @@ import type { Faculty } from "@/lib/public-api";
 import { cn } from "@/lib/utils";
 
 export function FacultyCard({ member, className }: { member: Faculty; className?: string }) {
+  const branches = member.branches?.map((b) => b.name).filter(Boolean) ?? [];
+
   return (
     <article
       className={cn(
@@ -30,6 +32,12 @@ export function FacultyCard({ member, className }: { member: Faculty; className?
         <div className="p-5">
           <h3 className="text-xl text-pdn-ink group-hover:text-pdn-vermilion">{member.name}</h3>
           <p className="mt-1 text-sm text-pdn-ink-muted">{member.role}</p>
+          {member.bio_short ? (
+            <p className="mt-3 line-clamp-3 text-sm text-pdn-ink-muted">{member.bio_short}</p>
+          ) : null}
+          {branches.length > 0 ? (
+            <p className="mt-3 text-xs text-pdn-ink-muted">{branches.join(" · ")}</p>
+          ) : null}
         </div>
       </Link>
     </article>
