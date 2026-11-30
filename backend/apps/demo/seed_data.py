@@ -37,6 +37,7 @@ from apps.communications.models import AdmissionEnquiry, DemoBooking
 from apps.content.models import Event, GalleryCategory, GalleryItem, Testimonial
 from apps.demo.constants import (
     DEMO_ADMIN_PASSWORD,
+    DEMO_ADMIN_PHONE,
     DEMO_ADMIN_USERNAME,
     DEMO_BRANCH_SLUGS,
     DEMO_COURSE_SLUGS,
@@ -46,8 +47,10 @@ from apps.demo.constants import (
     DEMO_MARKER,
     DEMO_PHONE_PREFIX,
     DEMO_STUDENT_PASSWORD,
+    DEMO_STUDENT_PHONE,
     DEMO_STUDENT_USERNAME,
     DEMO_TEACHER_PASSWORD,
+    DEMO_TEACHER_PHONE,
     DEMO_TEACHER_USERNAME,
 )
 from apps.demo.models import DemoOutboxEntry
@@ -425,9 +428,10 @@ def seed_demo_data(*, stdout=None, style=None) -> dict:
             username=DEMO_ADMIN_USERNAME,
             role=User.Role.ADMIN,
             password=DEMO_ADMIN_PASSWORD,
+            phone=DEMO_ADMIN_PHONE,
             first_name="Demo",
             last_name="Admin",
-            email="admin@demo.pdn.test",
+            email="demo_admin@demo.pdn.test",
             is_superuser=True,
         )
 
@@ -435,11 +439,12 @@ def seed_demo_data(*, stdout=None, style=None) -> dict:
         for i in range(8):
             username = DEMO_TEACHER_USERNAME if i == 0 else f"demo_teacher{i}"
             password = DEMO_TEACHER_PASSWORD
+            phone = DEMO_TEACHER_PHONE if i == 0 else f"{DEMO_PHONE_PREFIX}1{i:03d}"
             u = _ensure_user(
                 username=username,
                 role=User.Role.STAFF,
                 password=password,
-                phone=f"{DEMO_PHONE_PREFIX}1{i:03d}",
+                phone=phone,
                 first_name="Demo",
                 last_name=f"Teacher{i}",
             )
@@ -538,7 +543,7 @@ def seed_demo_data(*, stdout=None, style=None) -> dict:
             password=DEMO_STUDENT_PASSWORD,
             first_name=students[0].full_name.split()[0],
             last_name=students[0].full_name.split()[-1],
-            phone=f"{DEMO_PHONE_PREFIX}9001",
+            phone=DEMO_STUDENT_PHONE,
         )
         if students[0].user_id != stu_user.id:
             students[0].user = stu_user
