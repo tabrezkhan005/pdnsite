@@ -1,6 +1,6 @@
 # Perin Devi Natyalayam — Public Site Design System
 
-**Status:** STAGE 0 — awaiting approval before any restyle  
+**Status:** STAGE 0 approved · STAGE 1 shell complete  
 **Branch:** `public-site`  
 **Date:** 2026-11-30  
 **Scope:** Public marketing website only (`/`, About, Kuchipudi, Courses, Branches, Faculty, Events, Gallery, Testimonials, Admissions, Contact, Legal). Portal routes keep their own chrome except shared header/footer links.

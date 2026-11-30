@@ -5,110 +5,158 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme {
-  --font-sans: var(--font-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-heading: var(--font-heading), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-sans), "Source Sans 3", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-heading), "Cormorant Garamond", ui-serif, Georgia, serif;
+  --font-te-serif: var(--font-te-serif), "Noto Serif Telugu", serif;
+  --font-te-sans: var(--font-te-sans), "Noto Sans Telugu", sans-serif;
 
-  /* Sleek Dark Mode Primary Palette - Rich Gold & Crimson on Deep Charcoal */
+  /* Public (light) defaults — warm classical */
+  --color-background: #f7f1e8;
+  --color-foreground: #1c1410;
+  --color-card: #fffbf5;
+  --color-card-foreground: #1c1410;
+  --color-popover: #fffbf5;
+  --color-popover-foreground: #1c1410;
+  --color-primary: #9c2a2a;
+  --color-primary-foreground: #ffffff;
+  --color-secondary: #ede3d4;
+  --color-secondary-foreground: #1c1410;
+  --color-muted: #ede3d4;
+  --color-muted-foreground: #5a5048;
+  --color-accent: #b8922a;
+  --color-accent-foreground: #1c1410;
+  --color-destructive: #9c2a2a;
+  --color-destructive-foreground: #ffffff;
+  --color-border: #d9cdba;
+  --color-input: #d9cdba;
+  --color-ring: #b8922a;
+
+  --color-pdn-ivory: #f7f1e8;
+  --color-pdn-sandal: #ede3d4;
+  --color-pdn-paper: #fffbf5;
+  --color-pdn-ink: #1c1410;
+  --color-pdn-ink-muted: #5a5048;
+  --color-pdn-vermilion: #9c2a2a;
+  --color-pdn-vermilion-deep: #6e1b1b;
+  --color-pdn-gold: #b8922a;
+  --color-pdn-gold-soft: #d4b45a;
+  --color-pdn-indigo: #2c2a4a;
+  --color-pdn-footer: #1c1410;
+  --color-pdn-footer-fg: #f7f1e8;
+  --color-pdn-footer-muted: #c9bba8;
+  --color-pdn-success: #2f6b4f;
+  --color-pdn-border: #d9cdba;
+  --color-pdn-focus: #b8922a;
+
+  --radius-lg: 0.25rem;
+  --radius-md: 0.25rem;
+  --radius-sm: 0.125rem;
+}
+
+/* Portal / login dark theme (scoped via .dark) */
+.dark {
   --color-background: hsl(0 0% 4%);
   --color-foreground: hsl(0 0% 98%);
-  
   --color-card: hsl(0 0% 7%);
   --color-card-foreground: hsl(0 0% 98%);
-  
   --color-popover: hsl(0 0% 7%);
   --color-popover-foreground: hsl(0 0% 98%);
-  
-  --color-primary: hsl(45 93% 60%); /* Rich Gold */
+  --color-primary: hsl(45 93% 60%);
   --color-primary-foreground: hsl(0 0% 9%);
-  
-  --color-secondary: hsl(348 83% 47%); /* Classical Crimson */
+  --color-secondary: hsl(348 83% 47%);
   --color-secondary-foreground: hsl(0 0% 98%);
-  
   --color-muted: hsl(0 0% 15%);
   --color-muted-foreground: hsl(0 0% 65%);
-  
   --color-accent: hsl(0 0% 15%);
   --color-accent-foreground: hsl(0 0% 98%);
-  
   --color-destructive: hsl(0 62% 30%);
   --color-destructive-foreground: hsl(0 0% 98%);
-  
   --color-border: hsl(0 0% 15%);
   --color-input: hsl(0 0% 15%);
   --color-ring: hsl(45 93% 60%);
-  
   --radius-lg: 1rem;
   --radius-md: 0.75rem;
   --radius-sm: 0.5rem;
-}
-
-/*
-  The default theme is only dark mode right now for that premium look.
-  We use Tailwind v4 css variables to map shadcn components.
-*/
-:root {
-  --background: 0 0% 4%;
-  --foreground: 0 0% 98%;
-  --card: 0 0% 7%;
-  --card-foreground: 0 0% 98%;
-  --popover: 0 0% 7%;
-  --popover-foreground: 0 0% 98%;
-  --primary: 45 93% 60%;
-  --primary-foreground: 0 0% 9%;
-  --secondary: 348 83% 47%;
-  --secondary-foreground: 0 0% 98%;
-  --muted: 0 0% 15%;
-  --muted-foreground: 0 0% 65%;
-  --accent: 0 0% 15%;
-  --accent-foreground: 0 0% 98%;
-  --destructive: 0 62% 30%;
-  --destructive-foreground: 0 0% 98%;
-  --border: 0 0% 15%;
-  --input: 0 0% 15%;
-  --ring: 45 93% 60%;
-  --radius: 0.75rem;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+
   body {
-    @apply bg-background text-foreground font-sans;
-    background-image: radial-gradient(circle at top center, rgba(115, 90, 20, 0.15) 0%, rgba(0, 0, 0, 0) 50%);
-    background-attachment: fixed;
+    @apply bg-background text-foreground font-sans antialiased;
   }
-  
-  h1, h2, h3, h4, h5, h6 {
-    @apply font-heading tracking-tight;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    @apply font-heading tracking-tight text-balance;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-pdn-focus);
+    outline-offset: 2px;
+  }
+
+  .dark :focus-visible {
+    outline-color: hsl(45 93% 60%);
   }
 }
 
-/* Premium Animations */
 @layer utilities {
-  .glass {
-    @apply bg-background/60 backdrop-blur-xl border border-white/5 shadow-2xl;
+  .font-te-serif {
+    font-family: var(--font-te-serif);
   }
-  .glass-card {
-    @apply bg-card/80 backdrop-blur-lg border border-white/5 transition-all duration-300 hover:border-primary/50 hover:shadow-[0_0_30px_rgba(242,192,41,0.15)] hover:-translate-y-1;
+
+  .font-te-sans {
+    font-family: var(--font-te-sans);
   }
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary via-yellow-200 to-primary;
+
+  .public-prose {
+    @apply text-pdn-ink leading-relaxed;
   }
-  .animate-fade-in {
-    animation: fadeIn 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+  .skip-link {
+    @apply sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-sm focus:bg-pdn-paper focus:px-4 focus:py-2 focus:text-pdn-ink focus:shadow-md;
   }
-  .animate-slide-up {
-    animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+
+  @media (prefers-reduced-motion: reduce) {
+    .motion-safe-fade,
+    .motion-safe-slide {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes slideUp {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.motion-safe-fade {
+  animation: fadeIn 0.35s ease-out both;
+}
+
+.motion-safe-slide {
+  animation: slideUp 0.35s ease-out both;
 }

@@ -1,24 +1,50 @@
 import type { Metadata } from "next";
-import { Inter, Outfit } from "next/font/google";
+import {
+  Cormorant_Garamond,
+  Noto_Sans_Telugu,
+  Noto_Serif_Telugu,
+  Source_Sans_3,
+} from "next/font/google";
 import { Toaster } from "sonner";
 import QueryProvider from "@/components/QueryProvider";
 import { AuthProvider } from "@/components/AuthProvider";
+import { SITE_NAME } from "@/lib/site";
 import "./globals.css";
 
-const inter = Inter({
+const sourceSans = Source_Sans_3({
   variable: "--font-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
-const outfit = Outfit({
+const cormorant = Cormorant_Garamond({
   variable: "--font-heading",
   subsets: ["latin"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+});
+
+const notoSerifTe = Noto_Serif_Telugu({
+  variable: "--font-te-serif",
+  subsets: ["telugu"],
+  weight: ["500", "600"],
+  display: "swap",
+});
+
+const notoSansTe = Noto_Sans_Telugu({
+  variable: "--font-te-sans",
+  subsets: ["telugu"],
+  weight: ["400", "500"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Perin Devi Natyalayam | Kuchipudi Classical Dance School",
+  title: {
+    default: `${SITE_NAME} | Kuchipudi Classical Dance School`,
+    template: `%s | ${SITE_NAME}`,
+  },
   description:
-    "Join Perin Devi Natyalayam to learn the divine art of Kuchipudi. We offer courses for all levels across multiple branches.",
+    "Learn Kuchipudi at Perin Devi Natyalayam — a classical dance school offering courses for all ages across our branches.",
   keywords: ["Kuchipudi", "Dance School", "Classical Dance", "Perin Devi Natyalayam"],
 };
 
@@ -28,8 +54,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${outfit.variable} h-full antialiased dark`}>
-      <body className="min-h-full flex flex-col bg-background text-foreground selection:bg-primary selection:text-primary-foreground">
+    <html
+      lang="en"
+      className={`${sourceSans.variable} ${cormorant.variable} ${notoSerifTe.variable} ${notoSansTe.variable} h-full`}
+    >
+      <body className="min-h-full flex flex-col bg-background text-foreground">
         <QueryProvider>
           <AuthProvider>
             {children}

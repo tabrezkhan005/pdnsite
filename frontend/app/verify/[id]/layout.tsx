@@ -5,9 +5,9 @@ export const metadata: Metadata = {
     index: false,
     follow: false,
   },
-  title: "Certificate Verification | Perin Devi Natyalayam",
+  title: "Certificate Verification",
 };
 
 export default function VerifyLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <div className="dark min-h-full bg-background text-foreground">{children}</div>;
 }
