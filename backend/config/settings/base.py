@@ -56,6 +56,11 @@ env = environ.Env(
     AWS_S3_ENDPOINT_URL=(str, ""),
     AWS_S3_REGION_NAME=(str, "ap-south-1"),
     AWS_S3_CUSTOM_DOMAIN=(str, ""),
+    IP_HASH_KEY=(str, ""),
+    PUBLIC_CONSENT_TEXT_VERSION=(str, "consent-2026-11-30"),
+    PUBLIC_PRIVACY_POLICY_VERSION=(str, "privacy-2026-11-30"),
+    ENQUIRY_RETENTION_DAYS=(int, 365),
+    CONTACT_RETENTION_DAYS=(int, 365),
 )
 
 # .env files are for local/dev only. Production must use process environment
@@ -228,6 +233,19 @@ CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME = env("CERTIFICATE_PUBLIC_SHOW_STUDENT_NAME
 SCHOOL_NAME = env("SCHOOL_NAME")
 
 # ---------------------------------------------------------------------------
+# Public form consent / DPDP (STAGE 2)
+# ---------------------------------------------------------------------------
+# Dedicated HMAC key for consent IP hashing — never reuse DJANGO_SECRET_KEY.
+# Required in production. Rotation: new key → new hashes only; old digests stay opaque.
+IP_HASH_KEY = env("IP_HASH_KEY")
+PUBLIC_CONSENT_TEXT_VERSION = env("PUBLIC_CONSENT_TEXT_VERSION")
+PUBLIC_PRIVACY_POLICY_VERSION = env("PUBLIC_PRIVACY_POLICY_VERSION")
+# Unconverted enquiries + contact messages only. ENROLLED / admitted student PII
+# is governed by student/guardian records, not this retention window.
+ENQUIRY_RETENTION_DAYS = env("ENQUIRY_RETENTION_DAYS")
+CONTACT_RETENTION_DAYS = env("CONTACT_RETENTION_DAYS")
+
+# ---------------------------------------------------------------------------
 # Payments (Razorpay)
 # ---------------------------------------------------------------------------
 RAZORPAY_KEY_ID = env("RAZORPAY_KEY_ID")
@@ -329,6 +347,13 @@ CELERY_BEAT_SCHEDULE = {
     "celery-worker-heartbeat": {
         "task": "apps.fees.tasks.celery_worker_heartbeat",
         "schedule": crontab(minute="*/2"),
+    },
+    # STAGE 2: weekly dry-run retention report (AuditLog only). Change kwargs to
+    # {"dry_run": False} only after an explicit ops decision — never auto-execute.
+    "weekly-enquiry-retention-dry-run": {
+        "task": "apps.communications.tasks.purge_enquiries_retention_task",
+        "schedule": crontab(hour=4, minute=30, day_of_week=1),
+        "kwargs": {"dry_run": True},
     },
 }
 

@@ -21,6 +21,7 @@ def _valid_kwargs(**overrides):
         "whatsapp_app_secret": "appsec",
         "whatsapp_verify_token": "verify",
         "frontend_url": "https://example.com",
+        "ip_hash_key": "y" * 40,
     }
     base.update(overrides)
     return base
@@ -83,6 +84,17 @@ def test_production_rejects_placeholder_secret():
 
 def test_production_accepts_valid_config():
     validate_production_settings(**_valid_kwargs())
+
+
+def test_production_rejects_empty_ip_hash_key():
+    with pytest.raises(ImproperlyConfigured, match="IP_HASH_KEY"):
+        validate_production_settings(**_valid_kwargs(ip_hash_key=""))
+
+
+def test_production_rejects_ip_hash_key_equal_to_secret():
+    sk = "z" * 40
+    with pytest.raises(ImproperlyConfigured, match="IP_HASH_KEY must not reuse"):
+        validate_production_settings(**_valid_kwargs(secret_key=sk, ip_hash_key=sk))
 
 
 @pytest.mark.django_db

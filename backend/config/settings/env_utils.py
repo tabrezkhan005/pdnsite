@@ -37,6 +37,7 @@ def validate_production_settings(
     whatsapp_app_secret: str,
     whatsapp_verify_token: str,
     frontend_url: str,
+    ip_hash_key: str = "",
 ) -> None:
     """Raise ImproperlyConfigured if production would boot unsafely."""
     # Allow image builds / collectstatic without full secrets.
@@ -58,6 +59,7 @@ def validate_production_settings(
         "WHATSAPP_APP_SECRET": whatsapp_app_secret,
         "WHATSAPP_VERIFY_TOKEN": whatsapp_verify_token,
         "FRONTEND_URL": frontend_url,
+        "IP_HASH_KEY": ip_hash_key,
     }
     missing = [name for name, value in required.items() if not (value or "").strip()]
     if missing:
@@ -81,6 +83,15 @@ def validate_production_settings(
         raise ImproperlyConfigured(
             "DJANGO_SECRET_KEY is missing, too short, or still a development placeholder"
         )
+
+    # IP_HASH_KEY must be a dedicated secret — never equal to DJANGO_SECRET_KEY.
+    ipk = (ip_hash_key or "").strip()
+    if ipk and ipk == secret_key.strip():
+        raise ImproperlyConfigured(
+            "IP_HASH_KEY must not reuse DJANGO_SECRET_KEY; use a dedicated secret"
+        )
+    if ipk and len(ipk) < 32:
+        raise ImproperlyConfigured("IP_HASH_KEY is too short (minimum 32 characters)")
 
 
 def dotenv_path(base_dir: Path) -> Path:

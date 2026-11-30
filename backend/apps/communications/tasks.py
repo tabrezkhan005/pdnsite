@@ -143,3 +143,16 @@ def execute_broadcast_fanout_task(self, broadcast_id):
     """
     from apps.communications.services_broadcast import execute_broadcast_fanout
     execute_broadcast_fanout(broadcast_id)
+
+
+@shared_task(name="apps.communications.tasks.purge_enquiries_retention_task")
+def purge_enquiries_retention_task(*, dry_run: bool = True):
+    """
+    Weekly retention pass. Default dry_run=True so beat never anonymises
+    without an explicit ops change to the schedule kwargs.
+    """
+    from apps.communications.retention import purge_enquiries_and_contacts
+
+    result = purge_enquiries_and_contacts(dry_run=dry_run)
+    logger.info("purge_enquiries_retention_task result=%s", result)
+    return result

@@ -91,4 +91,5 @@ validate_production_settings(
     whatsapp_app_secret=WHATSAPP_APP_SECRET,  # noqa: F405
     whatsapp_verify_token=WHATSAPP_VERIFY_TOKEN,  # noqa: F405
     frontend_url=FRONTEND_URL,  # noqa: F405
+    ip_hash_key=IP_HASH_KEY,  # noqa: F405
 )

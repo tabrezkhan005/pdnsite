@@ -85,7 +85,19 @@ Shared helper `apps.content.publishing`. Enforce in model `clean()`/`save()`, ad
 
 ---
 
-## STAGE 2 — Enquiry / contact consent (DPDP)
+## STAGE 2 — Enquiry / contact consent (DPDP) — DONE
+
+### STAGE 2 handoff (2026-11-30)
+
+**Migration:** `communications.0006_enquiry_contact_consent` — adds nullable consent fields; existing rows keep `consent_given=NULL` (unknown). No data anonymised by this migration.
+
+**Settings:** `IP_HASH_KEY` (required in production; ≠ `SECRET_KEY`; min 32 chars), `PUBLIC_CONSENT_TEXT_VERSION`, `PUBLIC_PRIVACY_POLICY_VERSION`, `ENQUIRY_RETENTION_DAYS=365`, `CONTACT_RETENTION_DAYS=365`.
+
+**Command:** `python manage.py purge_enquiries --dry-run` | `--execute` (exactly one). Anonymises unconverted enquiries (`status != ENROLLED`) and contact messages past retention; never deletes. Beat entry `weekly-enquiry-retention-dry-run` runs with `dry_run=True` only.
+
+**Verification:** ruff clean; makemigrations --check OK; spectacular 0 errors; **148** pytest passed. `--execute` not run against real/prod data.
+
+**FE impact:** public enquiry/contact POSTs must send `consent_given: true` (STAGE 5 typegen/forms).
 
 ### Models (`AdmissionEnquiry`, `ContactMessage`)
 
@@ -156,4 +168,5 @@ Then commit; STOP.
 ## Status
 
 - STAGE 0: plan approved with D1–D10 locked.  
-- STAGE 1: **complete** — await “continue” for STAGE 2.
+- STAGE 1: **complete**.  
+- STAGE 2: **complete** — await “continue” for STAGE 3.

@@ -1,4 +1,4 @@
-"""STAGE 1: public enquiry/contact honeypot + dedicated throttles."""
+"""Public enquiry/contact honeypot + throttles + DPDP consent."""
 
 import pytest
 from django.core.cache import cache
@@ -16,22 +16,41 @@ def _clear_throttle_cache():
     cache.clear()
 
 
+def _enquiry_payload(**overrides):
+    data = {
+        "student_name": "A",
+        "parent_name": "B",
+        "email": "a@example.com",
+        "phone": "+919111111111",
+        "consent_given": True,
+        "website": "",
+    }
+    data.update(overrides)
+    return data
+
+
+def _contact_payload(**overrides):
+    data = {
+        "name": "Bot",
+        "email": "b@example.com",
+        "subject": "Hi",
+        "message": "hello",
+        "consent_given": True,
+        "website": "",
+    }
+    data.update(overrides)
+    return data
+
+
 @pytest.mark.django_db
 def test_enquiry_honeypot_silently_drops(settings):
-    # High limit so honeypot test is not blocked
     settings.REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["enquiry"] = "100/minute"
     client = APIClient()
     url = reverse("enquiry-list")
 
     resp = client.post(
         url,
-        {
-            "student_name": "A",
-            "parent_name": "B",
-            "email": "a@example.com",
-            "phone": "+919111111111",
-            "website": "http://spam.example",  # honeypot
-        },
+        _enquiry_payload(website="http://spam.example"),
         format="json",
     )
     assert resp.status_code == 201
@@ -39,13 +58,7 @@ def test_enquiry_honeypot_silently_drops(settings):
 
     resp = client.post(
         url,
-        {
-            "student_name": "A",
-            "parent_name": "B",
-            "email": "a@example.com",
-            "phone": "+919111111112",
-            "website": "",
-        },
+        _enquiry_payload(phone="+919111111112"),
         format="json",
     )
     assert resp.status_code == 201
@@ -60,13 +73,7 @@ def test_contact_honeypot_silently_drops(settings):
 
     resp = client.post(
         url,
-        {
-            "name": "Bot",
-            "email": "b@example.com",
-            "subject": "Hi",
-            "message": "spam",
-            "website": "filled",
-        },
+        _contact_payload(website="filled"),
         format="json",
     )
     assert resp.status_code == 201
@@ -79,12 +86,7 @@ def test_enquiry_throttle_per_ip(settings):
     try:
         client = APIClient()
         url = reverse("enquiry-list")
-        payload = {
-            "student_name": "A",
-            "parent_name": "B",
-            "email": "t@example.com",
-            "phone": "+919111111113",
-        }
+        payload = _enquiry_payload(phone="+919111111113")
 
         assert client.post(url, payload, format="json").status_code == 201
         payload["phone"] = "+919111111114"
@@ -101,10 +103,20 @@ def test_contact_throttle_per_ip(settings):
     try:
         client = APIClient()
         url = reverse("contact-list")
-        payload = {"name": "A", "email": "c@example.com", "subject": "S", "message": "M"}
+        payload = _contact_payload()
 
         assert client.post(url, payload, format="json").status_code == 201
-        assert client.post(url, {**payload, "email": "c2@example.com"}, format="json").status_code == 201
-        assert client.post(url, {**payload, "email": "c3@example.com"}, format="json").status_code == 429
+        assert (
+            client.post(
+                url, {**payload, "email": "c2@example.com"}, format="json"
+            ).status_code
+            == 201
+        )
+        assert (
+            client.post(
+                url, {**payload, "email": "c3@example.com"}, format="json"
+            ).status_code
+            == 429
+        )
     finally:
         ContactRateThrottle.rate = None

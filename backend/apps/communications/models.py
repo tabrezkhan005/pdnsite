@@ -20,6 +20,18 @@ class AdmissionEnquiry(TimeStampedModel):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="NEW")
     internal_notes = models.TextField(blank=True)
 
+    # DPDP public-form consent (anonymous — no GuardianProfile yet).
+    # Existing rows stay NULL (unknown); never backfill True.
+    consent_given = models.BooleanField(null=True, blank=True)
+    consent_text_version = models.CharField(max_length=64, blank=True)
+    consent_given_at = models.DateTimeField(null=True, blank=True)
+    consent_ip_hash = models.CharField(
+        max_length=64,
+        blank=True,
+        help_text="HMAC-SHA256 of client IP with IP_HASH_KEY; never store raw IP.",
+    )
+    privacy_policy_version = models.CharField(max_length=64, blank=True)
+
     class Meta(TimeStampedModel.Meta):
         verbose_name_plural = "Admission Enquiries"
         ordering = ["-created_at"]
@@ -41,6 +53,16 @@ class ContactMessage(TimeStampedModel):
     subject = models.CharField(max_length=255)
     message = models.TextField()
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="NEW")
+
+    consent_given = models.BooleanField(null=True, blank=True)
+    consent_text_version = models.CharField(max_length=64, blank=True)
+    consent_given_at = models.DateTimeField(null=True, blank=True)
+    consent_ip_hash = models.CharField(
+        max_length=64,
+        blank=True,
+        help_text="HMAC-SHA256 of client IP with IP_HASH_KEY; never store raw IP.",
+    )
+    privacy_policy_version = models.CharField(max_length=64, blank=True)
 
     class Meta(TimeStampedModel.Meta):
         ordering = ["-created_at"]

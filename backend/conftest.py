@@ -24,6 +24,11 @@ def pytest_configure():
         "CONSENT_UNPUBLISH_REPORT_PATH",
         "/tmp/consent_unpublish_stage1_test.csv",
     )
+    # Dedicated test HMAC key — must never equal DJANGO_SECRET_KEY.
+    os.environ.setdefault(
+        "IP_HASH_KEY",
+        "test-ip-hash-key-not-for-production-32b",
+    )
 
     django.setup()
 

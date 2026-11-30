@@ -71,6 +71,7 @@ services:
       CSRF_TRUSTED_ORIGINS: "http://localhost:3000,http://localhost:8000"
       FRONTEND_URL: "http://localhost:3000"
       CONSENT_UNPUBLISH_REPORT_PATH: /repo-docs/consent_unpublish_stage1.csv
+      IP_HASH_KEY: docker-compose-ip-hash-key-not-secret-key
     depends_on:
       postgres:
         condition: service_healthy
