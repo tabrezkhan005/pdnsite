@@ -194,6 +194,7 @@ Reply with any overrides, then say **continue** for STAGE 1 (backend verificatio
 - STAGE 2 plan — `docs/FRONTEND_SYNC_PLAN.md`.
 - STAGE 3: D11–D13 applied. Frontend `images.dangerouslyAllowLocalIP` is **true** for local Docker media (`127.0.0.1:8000`). On Vercel/production with a public CDN/R2 host, set it back to **false** (default) and rely on `remotePatterns` for the storage domain only.
 - STAGE 4: `config.settings.staging` (fakes allowed; requires `SECRET_KEY`, `IP_HASH_KEY`, `DATABASE_URL`, `REDIS_URL`); `DEMO_FEATURES_ENABLED` mounts `/api/v1/demo/outbox/` and `/api/v1/demo/simulate-payment/`; production keeps fakes + demo URLs off; frontend `NEXT_PUBLIC_DEMO_MODE=true` shows the demo banner, simulate-pay button, and admin demo outbox.
+- STAGE 5: `seed_demo` / `reset_demo` (staging or local DEBUG only; refuse production). Idempotent fictional dataset + credentials in `docs/DEMO_SCRIPT.md`.
 
 ---
 
