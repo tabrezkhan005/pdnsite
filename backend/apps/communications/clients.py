@@ -25,7 +25,20 @@ class BaseEmailClient(ABC):
 class FakeWhatsAppClient(BaseWhatsAppClient):
     def send_template(self, to: str, template_name: str, language: str, components: list) -> dict[str, Any]:
         logger.info(f"FAKE WHATSAPP: Sending template {template_name} to {to}")
-        # Simulate successful response
+        from apps.demo.outbox import record_outbound
+
+        preview = ""
+        try:
+            preview = str(components)[:200]
+        except Exception:
+            preview = ""
+        record_outbound(
+            kind="WHATSAPP",
+            template_key=template_name,
+            recipient=to,
+            status="SENT",
+            body_preview=preview,
+        )
         return {
             "messages": [{"id": f"fake_wa_id_{to}_{template_name}"}]
         }
@@ -33,6 +46,15 @@ class FakeWhatsAppClient(BaseWhatsAppClient):
 class FakeEmailClient(BaseEmailClient):
     def send_email(self, to: str, subject: str, html_body: str) -> dict[str, Any]:
         logger.info(f"FAKE EMAIL: Sending to {to}, Subject: {subject}")
+        from apps.demo.outbox import record_outbound
+
+        record_outbound(
+            kind="EMAIL",
+            template_key=subject or "email",
+            recipient=to,
+            status="SENT",
+            body_preview=(html_body or "")[:200],
+        )
         return {
             "message_id": f"fake_email_id_{to}"
         }

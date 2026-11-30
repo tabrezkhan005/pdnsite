@@ -1,9 +1,11 @@
 "use client";
 
 import React, { useState } from "react";
+import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import { useRouter } from "next/navigation";
 import api from "@/lib/api";
+import { isDemoMode } from "@/lib/demo";
 
 export default function LoginPage() {
   const { login } = useAuth();
@@ -56,6 +58,15 @@ export default function LoginPage() {
         <div className="mb-8 text-center">
           <h1 className="text-3xl font-bold font-heading text-primary">PDN Portal</h1>
           <p className="mt-2 text-muted-foreground">Sign in with your registered phone number</p>
+          {isDemoMode && (
+            <p className="mt-3 text-sm text-[#7a5c12] bg-[#fff8e7] border border-[#c9a227]/60 rounded-md px-3 py-2 text-left">
+              Demo login helper: after requesting OTP, an admin can read the code in{" "}
+              <Link href="/portal/admin/demo-outbox" className="underline font-medium">
+                Admin → Demo outbox
+              </Link>
+              . No real SMS is sent.
+            </p>
+          )}
         </div>
 
         {error && (

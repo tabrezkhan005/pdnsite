@@ -7,6 +7,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/AuthProvider";
 import api from "@/lib/api";
+import { isDemoMode } from "@/lib/demo";
 import { useState } from "react";
 
 interface Invoice {
@@ -38,6 +39,7 @@ export default function FeesDuesPanel({ studentId }: { studentId?: string }) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [paying, setPaying] = useState(false);
+  const [simulating, setSimulating] = useState(false);
 
   const { data: invoices = [], isLoading } = useQuery({
     queryKey: ["invoices", studentId || "all"],
@@ -121,6 +123,31 @@ export default function FeesDuesPanel({ studentId }: { studentId?: string }) {
     }
   };
 
+  const handleSimulatePayment = async () => {
+    const unpaid = invoices.filter((inv) => inv.balance_paise > 0);
+    if (unpaid.length === 0) return;
+
+    setSimulating(true);
+    try {
+      const totalAmount = unpaid.reduce((sum, inv) => sum + inv.balance_paise, 0);
+      const payStudentId = studentId || unpaid[0].student;
+      await api.post("/v1/demo/simulate-payment/", {
+        amount_paise: totalAmount,
+        invoice_ids: unpaid.map((inv) => inv.id),
+        student_id: payStudentId,
+      });
+      toast.success("Simulated payment captured. Receipt will appear shortly.");
+      refresh();
+    } catch (err) {
+      const detail =
+        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ||
+        "Simulate payment failed";
+      toast.error(detail);
+    } finally {
+      setSimulating(false);
+    }
+  };
+
   const unpaidInvoices = invoices.filter((inv) => inv.balance_paise > 0);
   const totalDue = unpaidInvoices.reduce((sum, inv) => sum + inv.balance_paise, 0);
 
@@ -172,8 +199,21 @@ export default function FeesDuesPanel({ studentId }: { studentId?: string }) {
                 </div>
               ))}
 
-              <div className="pt-4 flex justify-end">
-                <Button onClick={handlePayNow} disabled={paying} size="lg">
+              <div className="pt-4 flex flex-col sm:flex-row justify-end gap-3">
+                {isDemoMode && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handleSimulatePayment}
+                    disabled={simulating || paying}
+                    size="lg"
+                  >
+                    {simulating
+                      ? "Simulating..."
+                      : "Simulate payment (demo)"}
+                  </Button>
+                )}
+                <Button onClick={handlePayNow} disabled={paying || simulating} size="lg">
                   {paying ? "Processing..." : `Pay ₹${(totalDue / 100).toFixed(2)} Now`}
                 </Button>
               </div>

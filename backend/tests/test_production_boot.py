@@ -36,6 +36,13 @@ def test_should_not_read_dotenv_in_production():
     )
 
 
+def test_should_not_read_dotenv_in_staging():
+    assert (
+        should_read_dotenv("config.settings.staging", env_file_exists=True)
+        is False
+    )
+
+
 def test_should_read_dotenv_in_local_when_file_exists(monkeypatch):
     monkeypatch.delenv("DJANGO_READ_DOTENV", raising=False)
     assert (

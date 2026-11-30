@@ -3,6 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
+import { isDemoMode } from "@/lib/demo";
 
 export default function AdminPortal() {
   const { user, logout } = useAuth();
@@ -89,6 +90,21 @@ export default function AdminPortal() {
                 Issue Certificates
               </Link>
             </div>
+
+            {isDemoMode && (
+              <div className="p-6 rounded-lg border border-[#c9a227]/50 bg-[#fff8e7]/40 hover:border-[#c9a227] transition-colors">
+                <h3 className="font-medium text-lg mb-1">Demo outbox</h3>
+                <p className="text-sm text-muted-foreground mb-4">
+                  Staging only — view fake messages and OTP codes (no real sends).
+                </p>
+                <Link
+                  href="/portal/admin/demo-outbox"
+                  className="inline-block px-4 py-2 bg-[#7a5c12] text-[#fff8e7] rounded-md text-sm font-medium hover:opacity-90"
+                >
+                  Open Demo Outbox
+                </Link>
+              </div>
+            )}
           </div>
         </section>
       </main>

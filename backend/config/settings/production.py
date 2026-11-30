@@ -33,10 +33,11 @@ SESSION_COOKIE_DOMAIN = env("SESSION_COOKIE_DOMAIN", default=None)
 CSRF_COOKIE_DOMAIN = env("CSRF_COOKIE_DOMAIN", default=None)
 
 # ---------------------------------------------------------------------------
-# Fake flags — production forbids them (also validated below)
+# Fake flags / demo features — production forbids them (also validated below)
 # ---------------------------------------------------------------------------
 USE_FAKE_PAYMENT_GATEWAY = env("USE_FAKE_PAYMENT_GATEWAY", default=False)
 USE_FAKE_COMMUNICATIONS = env("USE_FAKE_COMMUNICATIONS", default=False)
+DEMO_FEATURES_ENABLED = False
 
 # ---------------------------------------------------------------------------
 # S3-compatible file storage (production)

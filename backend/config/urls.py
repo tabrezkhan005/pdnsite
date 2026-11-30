@@ -29,6 +29,13 @@ _legacy_api_aliases = [
     ),
 ]
 
+def demo_urlpatterns():
+    """Staging-only demo routes (outbox, simulate payment). Empty in production."""
+    if getattr(settings, "DEMO_FEATURES_ENABLED", False):
+        return [path("api/v1/demo/", include("apps.demo.urls"))]
+    return []
+
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("health/", health_liveness, name="health-check"),
@@ -49,6 +56,7 @@ urlpatterns = [
     path("api/v1/content/", include("apps.content.urls")),
     path("api/v1/communications/", include("apps.communications.urls")),
     path("api/v1/communications/anymail/", include("anymail.urls")),
+    *demo_urlpatterns(),
 ]
 
 # Serve media files in development

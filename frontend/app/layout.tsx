@@ -3,6 +3,7 @@ import { Cormorant_Garamond, Source_Sans_3 } from "next/font/google";
 import { Toaster } from "sonner";
 import QueryProvider from "@/components/QueryProvider";
 import { AuthProvider } from "@/components/AuthProvider";
+import DemoBanner from "@/components/DemoBanner";
 import { SITE_NAME } from "@/lib/site";
 import "./globals.css";
 
@@ -38,6 +39,7 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${sourceSans.variable} ${cormorant.variable} h-full`}>
       <body className="min-h-full flex flex-col bg-background text-foreground">
+        <DemoBanner />
         <QueryProvider>
           <AuthProvider>
             {children}

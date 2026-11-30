@@ -77,6 +77,9 @@ SECRET_KEY = env("DJANGO_SECRET_KEY")
 DEBUG = env("DJANGO_DEBUG")
 ALLOWED_HOSTS = env("DJANGO_ALLOWED_HOSTS")
 
+# Staging sets True; production forces False. Demo URLs mount only when True.
+DEMO_FEATURES_ENABLED = False
+
 # ---------------------------------------------------------------------------
 # Applications
 # ---------------------------------------------------------------------------
@@ -105,6 +108,7 @@ LOCAL_APPS = [
     "apps.communications",
     "apps.content",
     "apps.analytics",  # Phase 6 stub — intentionally empty
+    "apps.demo",  # staging outbox / simulate-pay; URLs gated by DEMO_FEATURES_ENABLED
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS

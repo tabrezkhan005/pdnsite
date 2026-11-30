@@ -45,7 +45,16 @@ class WhatsAppOTPDelivery:
 
 
 def get_otp_delivery() -> OTPDelivery:
-    """Factory: console only in DEBUG; never in production settings."""
+    """
+    Factory:
+    - Staging demo: DemoOTPDelivery (OTP visible in admin outbox only).
+    - DEBUG local: console (never logs OTP when DEBUG is False).
+    - Otherwise: WhatsApp via notify() without persisting OTP in Message.variables.
+    """
+    if getattr(settings, "DEMO_FEATURES_ENABLED", False):
+        from apps.demo.otp import DemoOTPDelivery
+
+        return DemoOTPDelivery()
     if settings.DEBUG:
         return ConsoleOTPDelivery()
     return WhatsAppOTPDelivery()
