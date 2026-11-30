@@ -189,6 +189,14 @@ STORAGES = {
 # ---------------------------------------------------------------------------
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Upload limits for gallery / events / faculty / testimonials (D8).
+MEDIA_IMAGE_MAX_BYTES = env.int("MEDIA_IMAGE_MAX_BYTES", default=5 * 1024 * 1024)
+MEDIA_IMAGE_MAX_DIMENSION = env.int("MEDIA_IMAGE_MAX_DIMENSION", default=4096)
+# STAGE 1 consent unpublish report (IDs/titles only). Override in tests.
+CONSENT_UNPUBLISH_REPORT_PATH = env(
+    "CONSENT_UNPUBLISH_REPORT_PATH",
+    default=str(ROOT_DIR / "docs" / "consent_unpublish_stage1.csv"),
+)
 
 # ---------------------------------------------------------------------------
 # Django REST Framework

@@ -59,6 +59,13 @@ class Faculty(TimeStampedModel, SoftDeleteModel):
     def __str__(self):
         return self.name
 
+    def save(self, *args, **kwargs):
+        # D8: strip EXIF/GPS from faculty photos (Pillow; already required by ImageField).
+        from common.media import sanitize_new_image_on_instance
+
+        sanitize_new_image_on_instance(self, "image")
+        super().save(*args, **kwargs)
+
 
 class Level(TimeStampedModel):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="levels")

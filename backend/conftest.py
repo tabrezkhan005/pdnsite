@@ -19,6 +19,11 @@ def pytest_configure():
     os.environ.setdefault("CELERY_BROKER_URL", "redis://localhost:6379/1")
     os.environ.setdefault("CORS_ALLOWED_ORIGINS", "http://localhost:3000")
     os.environ.setdefault("CSRF_TRUSTED_ORIGINS", "http://localhost:3000")
+    # Avoid writing consent unpublish CSV into docs/ during test migrations.
+    os.environ.setdefault(
+        "CONSENT_UNPUBLISH_REPORT_PATH",
+        "/tmp/consent_unpublish_stage1_test.csv",
+    )
 
     django.setup()
 

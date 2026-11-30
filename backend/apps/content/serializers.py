@@ -1,6 +1,42 @@
 from rest_framework import serializers
 
-from .models import Event, GalleryItem, Page, Testimonial
+from .models import Event, GalleryCategory, GalleryItem, Page, Testimonial
+
+PUBLIC_TESTIMONIAL_FIELDS = (
+    "id",
+    "display_name",
+    "course_name",
+    "text",
+    "video_url",
+    "image",
+    "rating",
+    "display_order",
+)
+
+PUBLIC_GALLERY_FIELDS = (
+    "id",
+    "title",
+    "image",
+    "description",
+    "display_order",
+    "category",
+    "event",
+    "alt_text",
+    "credit",
+)
+
+PUBLIC_EVENT_FIELDS = (
+    "id",
+    "title",
+    "slug",
+    "description",
+    "start_date",
+    "end_date",
+    "location",
+    "image",
+    "alt_text",
+    "credit",
+)
 
 
 class PageSerializer(serializers.ModelSerializer):
@@ -8,17 +44,35 @@ class PageSerializer(serializers.ModelSerializer):
         model = Page
         fields = ["id", "title", "slug", "content"]
 
+
+class GalleryCategorySerializer(serializers.ModelSerializer):
+    class Meta:
+        model = GalleryCategory
+        fields = ["id", "slug", "name", "display_order"]
+
+
+class GalleryCategoryNestedSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = GalleryCategory
+        fields = ["slug", "name"]
+
+
 class EventSerializer(serializers.ModelSerializer):
     class Meta:
         model = Event
-        fields = ["id", "title", "slug", "description", "start_date", "end_date", "location", "image"]
+        fields = list(PUBLIC_EVENT_FIELDS)
+
 
 class GalleryItemSerializer(serializers.ModelSerializer):
+    category = GalleryCategoryNestedSerializer(read_only=True)
+    event = serializers.SlugRelatedField(slug_field="slug", read_only=True)
+
     class Meta:
         model = GalleryItem
-        fields = ["id", "title", "image", "description", "display_order"]
+        fields = list(PUBLIC_GALLERY_FIELDS)
+
 
 class TestimonialSerializer(serializers.ModelSerializer):
     class Meta:
         model = Testimonial
-        fields = ["id", "student_name", "course_name", "text", "video_url", "image", "rating", "display_order"]
+        fields = list(PUBLIC_TESTIMONIAL_FIELDS)

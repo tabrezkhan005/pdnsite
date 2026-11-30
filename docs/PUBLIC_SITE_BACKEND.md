@@ -1,7 +1,6 @@
-# Public-site backend plan (STAGE 0 — awaiting approval)
+# Public-site backend plan
 
 **Branch:** `public-site-backend` (cut from `public-site` tip `fac5c07`; `main` does not yet contain the public-site merge — rebase onto `main` after that merge if needed)  
-**Date:** 2026-11-30  
 **Scope:** Close backend gaps listed in `docs/PUBLIC_SITE_FINAL_REPORT.md`. No payment/messaging-provider/authz changes except where listed. No frontend edits (STAGE 5 only regenerates OpenAPI types and reports FE touchpoints).
 
 **Existing helpers we will reuse (not reinvent):**
@@ -14,108 +13,75 @@
 
 ---
 
-## Decisions for you (approve or amend before STAGE 1)
+## Locked decisions (D1–D10)
 
-| # | Topic | Safest default if you say nothing |
-|---|--------|-----------------------------------|
-| D1 | **Existing gallery / testimonial / event cover rows** | Migration sets `is_published=False` for any row that cannot satisfy the new publish rule (minors + no consent, or missing `alt_text`). Report counts in STAGE 1. |
-| D2 | **`contains_minors` default** | `True` (opt-out of “no minors” rather than opt-in). |
-| D3 | **Event cover photo** | Consent fields live **on `Event`** (same rules as gallery). No separate EventMedia model in this pass. Gallery `event` FK links extra photos to an event. |
-| D4 | **Testimonial public name** | Add `display_name`; public API returns **only** `display_name` (not `student_name`). Existing published rows: copy `student_name` → `display_name`, then **unpublish** until consent confirmed. |
-| D5 | **Enquiry IP retention** | Store **HMAC-SHA256** of client IP with `settings.CONSENT_IP_HASH_KEY` (required in production; derived from `DJANGO_SECRET_KEY` only in local/test). Never store raw IP on enquiry/contact. Retention default **730 days**. |
-| D6 | **Demo booking app home** | Model + public POST under **`apps.content`** at `/api/v1/content/demo-bookings/` as specified. Creates/links an `AdmissionEnquiry` for CRM continuity. |
-| D7 | **Course fee display** | Add `fee_overview` (text). Keep existing `monthly_fee` (paise) on the model for now; public serializer continues to expose `monthly_fee` **and** `fee_overview` until the FE migrates — document that `fee_overview` is editorial and **not** FeePlan. |
-| D8 | **Image variants** | **No new image-processing library.** Public API returns the stored file URL only; document that responsive variants are a FE/`next/image` concern unless we later add a worker. |
-| D9 | **Enrolled-count threshold on schedule** | Omit enrollee counts from public `schedule_overview` entirely (safest; no threshold maths). |
-| D10 | **Demo confirmation WhatsApp** | Create `MessageTemplate` key `demo_booking_confirmed` as **DRAFT** + EMAIL channel active for staff/guardian email where possible; WhatsApp blocked until Meta approval (existing notify rules). |
-
-Reply with any overrides, then say **continue** for STAGE 1.
+| # | Decision |
+|---|----------|
+| **D1** | **ACCEPTED.** Unpublish anything failing the new rule. Do **not** delete. Report counts per model. Write affected row IDs + titles (no personal data) to `docs/consent_unpublish_stage1.csv` for school re-confirmation. Migration must be **reversible** (CSV stores `previous_is_published`). |
+| **D2** | **ACCEPTED.** `contains_minors` defaults to **True**. |
+| **D3** | **ACCEPTED.** Consent fields on **`Event`** for the cover image; no EventMedia. Extra event photos use `GalleryItem.event` FK. |
+| **D4** | **ACCEPTED WITH GUARD.** Migration must **not** backfill `display_name` from `student_name` (leave blank). Every existing testimonial is unpublished until guardian-approved `display_name` + consent are recorded. Public API omits `student_name`; test asserts exact public field list. |
+| **D5** | **AMENDED.** HMAC-SHA256 of IP with dedicated required secret **`IP_HASH_KEY`** (settings; required in production; **never** reuse `SECRET_KEY`; document rotation). Retention default **365 days** for **unconverted** enquiries and contact messages (configurable). Admitted students’ data is governed by student/guardian records, **not** enquiry retention. (STAGE 2) |
+| **D6** | **AMENDED.** `DemoBooking` lives in **`apps.communications`** next to `AdmissionEnquiry`; public endpoint **`POST /api/v1/communications/demo-bookings/`**. Avoids content→communications dependency for notifications. (STAGE 4) |
+| **D7** | **ACCEPTED.** Add `fee_overview` text; keep `monthly_fee` temporarily and mark deprecated in schema (`extend_schema` / `help_text`). Neither linked to billing. Docs note removal after FE migrates. (STAGE 3) |
+| **D8** | **ACCEPTED + EXIF.** No image-variant library; public API returns original URL only (FE/`next/image`). **Additionally:** strip EXIF (esp. GPS) from uploads for gallery, events, faculty, testimonials via **Pillow** (already required by `ImageField` — pin explicitly). Enforce max upload bytes and max pixel dimensions. Tests: GPS EXIF stripped on store. |
+| **D9** | **ACCEPTED.** Omit enrollee counts from `schedule_overview`. |
+| **D10** | **ACCEPTED.** Demo-confirm template stays **DRAFT**; WhatsApp blocked until Meta approval. Guardian **must** still get confirmation **email** via `notify()`; test proves email sent and WhatsApp suppressed with reason `"template not approved"`. (STAGE 4) |
 
 ---
 
-## STAGE 1 — Gallery consent & categories (privacy-critical)
+## STAGE 1 — Gallery consent & categories (privacy-critical) — DONE
+
+### STAGE 1 handoff (2026-11-30)
+
+**Migration:** `content.0002_gallery_consent_categories` (reversible RunPython + CSV).
+
+**Unpublish counts on current Docker Postgres (`pdn`):** GalleryItem **0**, Event **0**, Testimonial **0** (empty content tables). CSV at `docs/consent_unpublish_stage1.csv` has header only until real rows exist; re-run `unpublish_noncompliant_rows()` / remigrate on a DB with content to populate IDs.
+
+**Verification:** `ruff` clean; `makemigrations --check` OK; `spectacular --validate` **0 errors** (12 pre-existing warnings); **138** pytest passed.
+
+**API shape notes:** Gallery responses add `category`, `event`, `alt_text`, `credit` (additive). Testimonials replace public `student_name` with `display_name` (breaking for FE — regenerate types in STAGE 5). Image variants: original URL only.
+
+**Libraries:** Pinned existing transitive **Pillow==13.0.0** for EXIF strip (not a new dependency family).
 
 ### Models
 
-**`GalleryCategory`** (`apps.content`)
+**`GalleryCategory`** (`apps.content`): `name`, `slug` (unique), `display_order`, `is_active`.
 
-| Field | Type | Notes |
-|-------|------|--------|
-| name | CharField | |
-| slug | SlugField unique | |
-| display_order | PositiveInteger | default 0 |
-| is_active | Boolean | default True |
+**`GalleryItem`** adds: `category` FK null, `event` FK null, `contains_minors` default True, `consent_confirmed` default False, `consent_note`, `consent_confirmed_by`, `consent_confirmed_at`, `alt_text` (required to publish), `credit` nullable. Default `is_published` changes to **False**.
 
-**`GalleryItem`** — add:
+**`Event`** cover: same consent/alt/credit fields. Rule applies only when `image` is set.
 
-| Field | Type | Default / notes |
-|-------|------|-----------------|
-| category | FK → GalleryCategory | null=True, SET_NULL |
-| event | FK → Event | null=True, SET_NULL, related_name=`gallery_items` |
-| contains_minors | Boolean | **default True** |
-| consent_confirmed | Boolean | default False |
-| consent_note | TextField | blank; who/how |
-| consent_confirmed_by | FK User | null, SET_NULL |
-| consent_confirmed_at | DateTime | null |
-| alt_text | CharField(255) | blank on DB; **required to publish** |
-| credit | CharField(255) | blank/null |
+**`Testimonial`:** `display_name` (blank; no migration backfill), same consent fields, `alt_text`/`credit` when image present. Publish requires non-empty `display_name` + consent rule (+ `alt_text` if image).
 
-**Publish rule (single helper, e.g. `content.publishing.can_publish_media(obj) → bool`):**
+### Publish rule
 
-- If `contains_minors` and not `consent_confirmed` → cannot publish  
-- If `alt_text` blank → cannot publish  
-- Else OK  
+Shared helper `apps.content.publishing`. Enforce in model `clean()`/`save()`, admin (`full_clean` + confirm-consent action), and public querysets (defense in depth: never trust `is_published` alone).
 
-Enforce in:
+### Migration
 
-1. **Model `clean()` / `save()`** — if `is_published` and not `can_publish_media`, raise `ValidationError` (or force `is_published=False` + raise in admin path; prefer **hard ValidationError** so admin cannot bypass).  
-2. **Serializer validation** for any write API (admin uses model form).  
-3. **Admin** — `save_model` calls `full_clean()`; list filter “publish-blocked”; readonly consent audit fields except via an explicit “Confirm consent” admin action that sets confirmed_by/at and writes AuditLog.  
-4. **Public queryset** — defense in depth:  
-   `is_published=True` **AND** `can_publish_media` (Q: `~Q(contains_minors=True) | Q(consent_confirmed=True)`, and `alt_text` non-empty). Never trust `is_published` alone.
-
-**`Event`** — add the same consent/alt/credit fields for the **cover** `image` (nullable image already). Publishing an event with an image requires the same rule; events without image ignore media consent fields.
-
-**`Testimonial`** — add:
-
-| Field | Type | Notes |
-|-------|------|--------|
-| display_name | CharField | guardian-approved public name |
-| contains_minors | Boolean | default True |
-| consent_confirmed | Boolean | default False |
-| consent_note / _by / _at | same as gallery | |
-| (image uses same publish rule if present) | | |
-
-Public serializer fields: `id`, `display_name`, `course_name`, `text`, `video_url`, `image`, `rating`, `display_order` — **not** `student_name`.
-
-### Migration behaviour
-
-1. Add fields with safe defaults.  
-2. Data migration:  
-   - For each `GalleryItem` where `not can_publish_media(item)`: set `is_published=False`.  
-   - Same for `Testimonial` and `Event` (if image present and rule fails; if no image, event publish unchanged).  
-   - Testimonials: `display_name = student_name` where blank.  
-3. STAGE 1 report prints **counts** of rows unpublished (by model). No silent re-publish.
+1. Schema + data migration.  
+2. Unpublish non-compliant published rows (gallery, testimonials always if published; events only if cover image fails rule).  
+3. Write `docs/consent_unpublish_stage1.csv` (`model,id,title,previous_is_published`) — testimonial `title` column is blank (no `student_name`).  
+4. Reverse restores `is_published` from CSV.  
+5. Report counts in STAGE 1 handoff.
 
 ### API
 
-- `GET /api/v1/content/gallery/?category=<slug>&event=<slug|uuid>&page=`  
-- Ordering: `display_order`, `-created_at` (stable).  
-- Response adds: `category` (slug or nested `{slug,name}`), `event` (slug nullable), `alt_text`, `credit`. Keep `id`, `title`, `image`, `description`, `display_order` for FE compatibility.  
-- Categories list endpoint (optional small): `GET /api/v1/content/gallery-categories/` active only — **or** embed category on items only (prefer **list endpoint** for FE filters).  
+- `GET /api/v1/content/gallery/?category=&event=&page=` — stable order `display_order`, `-created_at`.  
+- `GET /api/v1/content/gallery-categories/` — active categories.  
+- Gallery fields: `id`, `title`, `image`, `description`, `display_order`, `category`, `event`, `alt_text`, `credit`.  
+- Testimonial public fields (exact): `id`, `display_name`, `course_name`, `text`, `video_url`, `image`, `rating`, `display_order`.  
+- Image variants: **not provided**; document original URL only.
 
-### AuditLog actions
+### EXIF / upload limits (D8)
 
-- `gallery.consent_confirmed` / `gallery.unpublished` / `event.consent_confirmed` / `testimonial.consent_confirmed` (and unpublish variants) via `log_audit_event`.
+- `common.media.sanitize_image_file` — strip metadata, enforce `MEDIA_IMAGE_MAX_BYTES` / `MEDIA_IMAGE_MAX_DIMENSION`.  
+- Wired on GalleryItem, Event, Testimonial, Faculty saves.
 
-### Tests
+### AuditLog
 
-- Cannot save `is_published=True` without consent when minors.  
-- Admin `full_clean` blocks bypass.  
-- Public list never returns blocked rows even if DB row flipped manually in test.  
-- Migration test: factory rows → after migrate, unpublished counts.  
-- Filter by category/event.  
-- Testimonial public payload has `display_name`, omits `student_name`.
+`gallery.consent_confirmed`, `gallery.unpublished`, `event.consent_confirmed`, `event.unpublished`, `testimonial.consent_confirmed`, `testimonial.unpublished`.
 
 ---
 
@@ -126,133 +92,48 @@ Public serializer fields: `id`, `display_name`, `course_name`, `text`, `video_ur
 | Field | Type | Notes |
 |-------|------|--------|
 | consent_given | BooleanField null=True | **Required True** on public create; existing rows stay `NULL` (unknown) |
-| consent_text_version | CharField | e.g. `privacy-2026-11-30` from settings |
+| consent_text_version | CharField | from settings |
 | consent_given_at | DateTime | server `timezone.now()` on create |
-| consent_ip_hash | CharField(64) | HMAC-SHA256 hex; blank if IP missing |
-| privacy_policy_version | CharField | same or separate setting key |
+| consent_ip_hash | CharField(64) | HMAC-SHA256 with **`IP_HASH_KEY`**; blank if IP missing |
+| privacy_policy_version | CharField | from settings |
+
+### IP hash & retention (D5)
+
+- Setting `IP_HASH_KEY` — required in production; never derived from `SECRET_KEY`. Rotation: set new key → new hashes only for new submissions; old hashes remain opaque. Document in RUNBOOK (STAGE 5).  
+- `ENQUIRY_RETENTION_DAYS = 365` (and contact); applies to **unconverted** enquiries / contact messages only. Admitted student PII lives on student/guardian models.  
+- Management command + Celery task with `--dry-run` / `--execute`; anonymize + AuditLog. Do not run execute on real data in STAGE 2.
 
 ### Public serializers
 
-- Accept write-only `consent_given=true` (reject false/missing with 400).  
-- Do **not** trust client timestamps; set `consent_given_at` server-side.  
-- Set versions from `settings.PUBLIC_PRIVACY_POLICY_VERSION` / `PUBLIC_CONSENT_TEXT_VERSION`.  
-- Hash IP from `request` in serializer context.  
-- Response body remains create acknowledgement only (no PII dump beyond what exists today).
-
-### Retention
-
-- Setting: `ENQUIRY_RETENTION_DAYS = 730` (and contact uses same or `CONTACT_RETENTION_DAYS`).  
-- Management command: `purge_enquiries --days=N --dry-run` (default dry-run required flag pair: `--dry-run` / `--execute`).  
-- Celery beat entry (documented; enabled in schedule as **disabled comment or low-risk weekly** — prefer **registered task + docs**, schedule in beat DB via seed note; do not auto-delete prod data).  
-- On execute: anonymize or delete (safest: **anonymize** phone/email/names/message → placeholders, keep consent metadata for audit) + `log_audit_event` per batch.  
-- **Do not run execute in STAGE 2 verification against real data.**
-
-### Tests
-
-- POST without consent → 400.  
-- POST with consent → 201 and fields set; `consent_given` never True on old fixtures.  
-- Dry-run command changes 0 rows; execute anonymizes in test DB.  
-- No enquiry fields on any public GET schema.
+Reject without `consent_given=true`; set timestamps/versions server-side; hash IP; no enquiry PII on public GETs.
 
 ---
 
 ## STAGE 3 — Faculty↔branch & course structure
 
-### FacultyBranch
-
-```
-faculty FK, branch FK, is_primary bool, unique (faculty, branch)
-```
-
-- Admin inline on Faculty.  
-- Public `FacultySerializer`: add `branches: [{id, slug, name}]`.  
-- Public `BranchSerializer`: add `faculty: [{id, name, role, image, bio_short}]` where `bio_short` is truncated `bio` (e.g. 280 chars) — exact field list locked in tests.  
-- Only `is_active` faculty / branches.
-
-### Course public enrichment
-
-- **`Level`:** add `short_description` (blank). Nested in course detail: `{name, order, short_description}`.  
-- **`Course`:** add `age_group_min`, `age_group_max` (PositiveSmallInteger null), `fee_overview` (TextField blank), keep `duration` / `monthly_fee`.  
-- **`schedule_overview`:** serializer method field — from active `Batch` rows for that course:  
-  `{days_of_week, time_band: "HH:MM–HH:MM", branch: {slug, name}, level: {name}, mode}`  
-  Join public faculty only if we expose teacher as faculty profile link — **Batch.teacher is StaffProfile**, not Faculty. **Safest:** omit teacher from schedule_overview unless a Faculty row is linked later; document gap.  
-- Cache: `django.utils.functional.cached_property` or per-request memo on serializer context; **query-count test** with `assertNumQueries` budget.
-
-### Docs
-
-- Note in `PUBLIC_SITE_BACKEND.md` / CONTENT_GUIDE: `fee_overview` vs FeePlan / `monthly_fee` — editorial sync is admin responsibility.
-
-### Tests
-
-- Exact `Meta.fields` / `to_representation` keys asserted for Branch, Course, Faculty public serializers.  
-- M2M faculty appears on branch and vice versa.  
-- Schedule omits enrollee counts and staff personal phones.
+- `FacultyBranch` M2M through table (`is_primary`).  
+- Public faculty ↔ branch exposure (public fields only).  
+- Course: levels + `short_description`, `age_group_min`/`max`, `fee_overview`, deprecated `monthly_fee`, `schedule_overview` from batches (no enrollee counts, no staff personal details).  
+- Query-count tests; exact public field-list tests.
 
 ---
 
 ## STAGE 4 — Demo class booking
 
-### Model `DemoBooking` (`apps.content`)
-
-| Field | Notes |
-|-------|--------|
-| enquiry | FK AdmissionEnquiry PROTECT |
-| course | FK Course PROTECT |
-| branch | FK Branch null |
-| preferred_date | Date (future, ≤ today+60) |
-| preferred_time_band | MORNING / AFTERNOON / EVENING |
-| alternative_note | Text blank |
-| status | REQUESTED / CONFIRMED / COMPLETED / CANCELLED / NO_SHOW / CONVERTED |
-| confirmed_slot_at | DateTime null |
-| handled_by | FK User null |
-| notes | internal Text |
-| (+ TimeStamped) | |
-
-### Public API
-
-- `POST /api/v1/content/demo-bookings/`  
-- AllowAny + honeypot `website` + throttle scope `demo_booking` (new rate, e.g. 5/hour)  
-- Consent fields same as enquiry (or require creating enquiry with consent in one transaction)  
-- Body: student/guardian contact fields (create enquiry), course id/slug, branch optional, preferred_date, time_band, note  
-- **Never** auto-CONFIRMED  
-- Response: `{id, status: REQUESTED}` only (no third-party data)
-
-### Admin
-
-- List/filter by status, date, course, branch  
-- Actions: confirm (sets status + `confirmed_slot_at` + AuditLog), cancel, mark converted  
-- Conversion: document manual link to existing admission/student create; `TODO` in docs if no automated student create API — **do not invent enrolment bypass**
-
-### Notifications (`notify` only)
-
-1. On create: email to configured ops recipient (`settings.DEMO_BOOKING_ALERT_EMAIL` or first ADMIN user) — template key `demo_booking_admin_alert` (EMAIL, TRANSACTIONAL). Recipient may be a staff User.  
-2. On admin confirm: `demo_booking_confirmed` to guardian phone/email user — DRAFT WhatsApp + EMAIL; sends follow existing approval gates.  
-3. Idempotency keys: `demo_booking:{id}:admin_alert`, `demo_booking:{id}:confirmed`.
-
-### Tests
-
-- Validation (past date, >60 days, missing consent, honeypot).  
-- Throttle.  
-- No auto-confirm.  
-- notify idempotency.  
-- Admin-only status changes (permission).  
-- Public GET of other bookings does not exist / 404.
+- Model in **`apps.communications`**.  
+- `POST /api/v1/communications/demo-bookings/` (throttle, honeypot, consent, future date ≤ 60 days). Never auto-confirm.  
+- Admin confirm + AuditLog; conversion manual/TODO to admission flow.  
+- `notify()` only: admin email alert; guardian email on confirm; WhatsApp DRAFT suppressed (`template not approved`).
 
 ---
 
 ## STAGE 5 — Cleanup & handoff
 
-- `manage.py spectacular --validate` zero errors; confirm backend CI already fails on schema errors (add if missing).  
-- Update `docs/API.md`, `docs/PERMISSIONS.md` (+ matrix rows for demo-booking POST), `docs/CONTENT_GUIDE.md` (consent publish checklist), `docs/RUNBOOK.md` (withdraw consent → unpublish → verify public API → CDN/cache notes).  
-- Extend `seed` (DEBUG only): categories, confirmed + unconfirmed gallery items, demo booking REQUESTED.  
-- Run `frontend` `npm run generate:api`; **report** which FE files need updates; do not edit FE.  
-- Final report: migrations + row counts, tests, deferred items.
+Schema validate + CI; docs (API, PERMISSIONS, CONTENT_GUIDE, RUNBOOK); seed; FE typegen report only; final report.
 
 ---
 
 ## Verification commands (every implementation stage)
-
-PowerShell / Docker (same as hardening):
 
 ```text
 docker compose run --rm backend bash -c "pip install -q -r requirements/dev.txt && ruff check . && python manage.py makemigrations --check && python manage.py spectacular --file /tmp/schema.yml --validate && pytest -q"
@@ -272,6 +153,7 @@ Then commit; STOP.
 
 ---
 
-## STAGE 0 status
+## Status
 
-Plan written. **No model or API code changed yet.** Awaiting approval of D1–D10 and “continue”.
+- STAGE 0: plan approved with D1–D10 locked.  
+- STAGE 1: **complete** — await “continue” for STAGE 2.
