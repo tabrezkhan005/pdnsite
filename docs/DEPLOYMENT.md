@@ -85,11 +85,15 @@ Copy `frontend/.env.example` to `frontend/.env.local` for local development. Do 
 ## Deploy steps (summary)
 
 1. Provision Postgres + Redis.
-2. Deploy Backend API (`/backend`) with production env table above.
+2. Deploy Backend API (`/backend`) with production env table above. Migrations run via Railway `releaseCommand` (`python manage.py migrate --noinput`).
 3. Deploy Celery worker — start: `celery -A config worker --loglevel=info`.
 4. Deploy Celery beat as its **own** Railway service with **replicas = 1** — start: `celery -A config beat --loglevel=info --scheduler django_celery_beat.schedulers:DatabaseScheduler`. Do not scale beat horizontally; money tasks also use Redis locks as a safeguard (see `docs/RUNBOOK.md`).
-5. Deploy Frontend (`/frontend`) with `NEXT_PUBLIC_*` vars.
+5. Deploy Frontend (`/frontend`) with `NEXT_PUBLIC_*` vars. For same-origin demo proxy see `docs/DEMO_DEPLOY.md` / `docs/RAILWAY_CHECKLIST.md`.
 6. Point load balancer liveness at `GET /health/` (DB + Redis). Optionally gate workers on `GET /health/celery/` (worker heartbeat).
+
+## Media storage
+
+Railway containers are **ephemeral**. Files written under `MEDIA_ROOT` (`/app/media`) are **lost on every redeploy**. Configure S3-compatible storage (Cloudflare R2 or AWS S3) via `AWS_*` env vars (`django-storages`). EXIF/GPS stripping still runs on upload (`common/media.py`).
 
 ## django-environ / `.env` policy
 
@@ -99,10 +103,10 @@ Copy `frontend/.env.example` to `frontend/.env.local` for local development. Do 
 
 ## CI/CD
 
-Split workflows with path filters on `main`, `phase-*`, and `hardening*`:
+Split workflows with path filters on `main`, `phase-*`, `hardening*`, `public-site` (FE), and `demo-*`:
 
 | Workflow | Paths | Checks |
 | --- | --- | --- |
-| `.github/workflows/backend.yml` | `backend/**` | ruff, OpenAPI validate, `pip-audit` on `requirements/base.txt`, pytest |
-| `.github/workflows/frontend.yml` | `frontend/**` | eslint, `tsc --noEmit`, `npm audit --omit=dev --audit-level=high`, build |
+| `.github/workflows/backend.yml` | `backend/**` | ruff, OpenAPI validate / schema drift, `pip-audit` on `requirements/base.txt`, pytest |
+| `.github/workflows/frontend.yml` | `frontend/**` | eslint, `tsc --noEmit`, `npm audit --omit=dev --audit-level=high`, build, Playwright |
 | `.github/workflows/nightly-backup.yml` | manual | `pg_dump` → S3 (requires `BACKUP_*` secrets; schedule commented until enabled) |

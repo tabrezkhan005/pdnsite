@@ -16,8 +16,11 @@ export async function generateStaticParams() {
   try {
     const faculty = await getFacultyList();
     return faculty.map((member) => ({ id: member.id }));
-  } catch {
-    return [];
+  } catch (err) {
+    if (process.env.SKIP_API_BUILD_CHECK === "1") return [];
+    throw new Error(
+      `Build aborted: cannot load faculty from the API for static params. ${err}`,
+    );
   }
 }
 

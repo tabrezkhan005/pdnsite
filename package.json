@@ -15,6 +15,8 @@
     "docker:up": "docker compose up -d",
     "docker:down": "docker compose down",
     "docker:logs": "docker compose logs -f",
-    "docker:migrate": "docker compose exec backend python manage.py migrate"
+    "docker:migrate": "docker compose exec backend python manage.py migrate",
+    "smoke:proxy-auth": "python scripts/verify_demo_auth_proxy.py",
+    "smoke:post-deploy": "python scripts/post_deploy_smoke.py"
   }
 }

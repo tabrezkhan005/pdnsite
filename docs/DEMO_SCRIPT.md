@@ -4,10 +4,10 @@ Full walkthrough narrative lands in STAGE 7. Until then, use these seeded logins
 
 | Role | How to sign in | Notes |
 |------|----------------|-------|
-| **Admin** | Username `demo_admin` / password `demo-admin` | Portal admin + Django admin; open **Demo outbox** for OTPs |
-| **Teacher** | Username `demo_teacher` / password `demo-teacher` | Marks attendance |
+| **Admin** | Email `demo_admin@demo.pdn.test` / password `demo-admin` (username `demo_admin`) | API password login uses **email**. Portal OTP UI still phone-based — use outbox OTPs or Django admin. |
+| **Teacher** | `demo_teacher@demo.pdn.test` / `demo-teacher` | Marks attendance |
 | **Guardian** | Phone `+919900000001` | Request OTP → read code in Admin → Demo outbox (staging). Two children. |
-| **Student** | Username `demo_student` / password `demo-student` | Linked to the guardian’s first child |
+| **Student** | `demo_student@demo.pdn.test` / `demo-student` | Linked to the guardian’s first child |
 
 **Commands**
 

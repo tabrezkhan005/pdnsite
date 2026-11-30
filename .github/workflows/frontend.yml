@@ -2,12 +2,12 @@ name: Frontend
 
 on:
   push:
-    branches: [main, "phase-*", "hardening*", "public-site"]
+    branches: [main, "phase-*", "hardening*", "public-site", "demo-*"]
     paths:
       - "frontend/**"
       - ".github/workflows/frontend.yml"
   pull_request:
-    branches: [main, "phase-*", "hardening*", "public-site"]
+    branches: [main, "phase-*", "hardening*", "public-site", "demo-*"]
     paths:
       - "frontend/**"
       - ".github/workflows/frontend.yml"
@@ -47,6 +47,8 @@ jobs:
         env:
           NEXT_PUBLIC_API_URL: http://127.0.0.1:8000/api
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+          # Frontend-only CI has no live API; Vercel demo builds must omit this.
+          SKIP_API_BUILD_CHECK: "1"
 
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
@@ -57,3 +59,4 @@ jobs:
           CI: "true"
           NEXT_PUBLIC_API_URL: http://127.0.0.1:8000/api
           NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+          SKIP_API_BUILD_CHECK: "1"

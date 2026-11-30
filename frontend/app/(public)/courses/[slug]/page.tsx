@@ -27,8 +27,11 @@ export async function generateStaticParams() {
   try {
     const courses = await getCourses();
     return courses.map((course) => ({ slug: course.slug }));
-  } catch {
-    return [];
+  } catch (err) {
+    if (process.env.SKIP_API_BUILD_CHECK === "1") return [];
+    throw new Error(
+      `Build aborted: cannot load courses from the API for static params. ${err}`,
+    );
   }
 }
 

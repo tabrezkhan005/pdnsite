@@ -1,33 +1,72 @@
 import type { NextConfig } from "next";
 
+function backendOrigin(): string | null {
+  const raw = process.env.BACKEND_URL || process.env.API_ORIGIN;
+  if (!raw) return null;
+  return raw.replace(/\/+$/, "").replace(/\/api$/, "");
+}
+
+function mediaRemotePatterns(): NonNullable<NextConfig["images"]>["remotePatterns"] {
+  const patterns: NonNullable<NextConfig["images"]>["remotePatterns"] = [
+    {
+      protocol: "http",
+      hostname: "localhost",
+      port: "8000",
+      pathname: "/media/**",
+    },
+    {
+      protocol: "http",
+      hostname: "127.0.0.1",
+      port: "8000",
+      pathname: "/media/**",
+    },
+    {
+      protocol: "https",
+      hostname: "**.amazonaws.com",
+      pathname: "/**",
+    },
+    {
+      protocol: "https",
+      hostname: "**.cloudfront.net",
+      pathname: "/**",
+    },
+    {
+      protocol: "https",
+      hostname: "**.r2.dev",
+      pathname: "/**",
+    },
+  ];
+
+  const custom = process.env.NEXT_PUBLIC_MEDIA_HOSTNAME || process.env.AWS_S3_CUSTOM_DOMAIN;
+  if (custom) {
+    const host = custom.replace(/^https?:\/\//, "").split("/")[0];
+    if (host) {
+      patterns.push({
+        protocol: "https",
+        hostname: host,
+        pathname: "/**",
+      });
+    }
+  }
+  return patterns;
+}
+
+const origin = backendOrigin();
+
 const nextConfig: NextConfig = {
   images: {
-    // Local Docker media is served from 127.0.0.1 — allow for demo/dev only.
-    dangerouslyAllowLocalIP: true,
-    remotePatterns: [
+    // Only needed for local Docker media during `next dev`.
+    dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
+    remotePatterns: mediaRemotePatterns(),
+  },
+  async rewrites() {
+    if (!origin) return [];
+    return [
       {
-        protocol: "http",
-        hostname: "localhost",
-        port: "8000",
-        pathname: "/media/**",
+        source: "/api/:path*",
+        destination: `${origin}/api/:path*`,
       },
-      {
-        protocol: "http",
-        hostname: "127.0.0.1",
-        port: "8000",
-        pathname: "/media/**",
-      },
-      {
-        protocol: "https",
-        hostname: "**.amazonaws.com",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "**.cloudfront.net",
-        pathname: "/**",
-      },
-    ],
+    ];
   },
 };
 

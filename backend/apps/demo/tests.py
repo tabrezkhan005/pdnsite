@@ -276,6 +276,8 @@ def test_simulate_payment_drives_webhook_path(
 
     from unittest.mock import patch
 
+    from apps.fees.models import Receipt
+
     with patch("apps.fees.tasks.generate_receipt_task.delay"):
         resp = client.post(
             reverse("demo-simulate-payment"),
@@ -288,6 +290,8 @@ def test_simulate_payment_drives_webhook_path(
 
     assert resp.status_code == 200, resp.data
     assert resp.data["status"] == Payment.Status.CAPTURED
+    assert resp.data.get("receipt_id") or resp.data.get("receipt_number")
+    assert Receipt.objects.filter(payment_id=resp.data["id"]).count() == 1
 
     invoice.refresh_from_db()
     assert invoice.balance_paise == 0

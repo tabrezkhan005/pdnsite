@@ -136,6 +136,22 @@ class SimulatePaymentView(APIView):
             return Response({"error": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         payment.refresh_from_db()
+
+        # Ensure a receipt exists for the demo path even if Celery is slow/offline.
+        receipt_id = None
+        receipt_number = None
+        try:
+            from apps.fees.models import Receipt
+            from apps.fees.receipts import generate_receipt_pdf
+
+            receipt = generate_receipt_pdf(payment)
+            if Receipt.objects.filter(payment=payment).count() != 1:
+                raise RuntimeError("expected exactly one receipt for demo payment")
+            receipt_id = str(receipt.id)
+            receipt_number = receipt.receipt_number
+        except Exception:
+            pass
+
         return Response(
             {
                 "id": str(payment.id),
@@ -144,5 +160,7 @@ class SimulatePaymentView(APIView):
                 "amount_paise": payment.amount_paise,
                 "status": payment.status,
                 "is_amount_mismatch": payment.is_amount_mismatch,
+                "receipt_id": receipt_id,
+                "receipt_number": receipt_number,
             }
         )

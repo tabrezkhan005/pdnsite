@@ -2,12 +2,12 @@ name: Backend
 
 on:
   push:
-    branches: [main, "phase-*", "hardening*"]
+    branches: [main, "phase-*", "hardening*", "demo-*"]
     paths:
       - "backend/**"
       - ".github/workflows/backend.yml"
   pull_request:
-    branches: [main, "phase-*", "hardening*"]
+    branches: [main, "phase-*", "hardening*", "demo-*"]
     paths:
       - "backend/**"
       - ".github/workflows/backend.yml"
