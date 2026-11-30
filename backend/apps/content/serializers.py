@@ -38,17 +38,41 @@ PUBLIC_EVENT_FIELDS = (
     "credit",
 )
 
+PUBLIC_PAGE_FIELDS = ("id", "title", "slug", "content")
+
+PUBLIC_GALLERY_CATEGORY_FIELDS = ("id", "slug", "name", "display_order")
+
+# Fields that must never appear on anonymous public content responses.
+PUBLIC_CONTENT_FORBIDDEN_FIELDS = frozenset(
+    {
+        "student_name",
+        "contains_minors",
+        "consent_confirmed",
+        "consent_note",
+        "consent_confirmed_by",
+        "consent_confirmed_at",
+        "consent_given",
+        "consent_ip_hash",
+        "guardian",
+        "medical_notes",
+        "phone",
+        "email",
+        "parent_name",
+        "is_published",
+    }
+)
+
 
 class PageSerializer(serializers.ModelSerializer):
     class Meta:
         model = Page
-        fields = ["id", "title", "slug", "content"]
+        fields = list(PUBLIC_PAGE_FIELDS)
 
 
 class GalleryCategorySerializer(serializers.ModelSerializer):
     class Meta:
         model = GalleryCategory
-        fields = ["id", "slug", "name", "display_order"]
+        fields = list(PUBLIC_GALLERY_CATEGORY_FIELDS)
 
 
 class GalleryCategoryNestedSerializer(serializers.ModelSerializer):

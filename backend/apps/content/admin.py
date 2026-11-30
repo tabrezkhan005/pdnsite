@@ -12,6 +12,16 @@ from .publishing import (
 )
 
 
+def _can_publish_for_admin(obj) -> bool:
+    if isinstance(obj, GalleryItem):
+        return can_publish_gallery_item(obj)
+    if isinstance(obj, Event):
+        return can_publish_event(obj)
+    if isinstance(obj, Testimonial):
+        return can_publish_testimonial(obj)
+    return False
+
+
 class ConsentMediaAdminMixin:
     """Admin helpers for consent confirmation and unpublish audit."""
 
@@ -56,6 +66,49 @@ class ConsentMediaAdminMixin:
             f"Consent confirmed on {updated} row(s). Publish separately after alt_text/display_name checks.",
             messages.SUCCESS,
         )
+
+    @admin.action(description="Publish selected (refuses rows that fail consent rules)")
+    def publish_selected(self, request, queryset):
+        """
+        Bulk publish only when model publish rules pass.
+        Non-compliant minors without consent are refused — never force via update().
+        """
+        published = 0
+        refused = 0
+        for obj in queryset:
+            if obj.is_published:
+                continue
+            if not _can_publish_for_admin(obj):
+                refused += 1
+                continue
+            before = {"is_published": False}
+            obj.is_published = True
+            try:
+                obj.full_clean()
+                obj.save()
+            except ValidationError:
+                refused += 1
+                continue
+            log_audit_event(
+                actor=request.user,
+                action=f"{self.consent_action_prefix}.published",
+                target=obj,
+                before_state=before,
+                after_state={"is_published": True},
+            )
+            published += 1
+        if refused:
+            self.message_user(
+                request,
+                f"Published {published}; refused {refused} (consent/alt_text/display_name).",
+                messages.WARNING,
+            )
+        else:
+            self.message_user(
+                request,
+                f"Published {published} row(s).",
+                messages.SUCCESS,
+            )
 
     @admin.action(description="Unpublish (audit-logged)")
     def unpublish_selected(self, request, queryset):
@@ -128,7 +181,7 @@ class EventAdmin(ConsentMediaAdminMixin, admin.ModelAdmin):
     search_fields = ("title", "description", "location")
     prepopulated_fields = {"slug": ("title",)}
     ordering = ("-start_date",)
-    actions = ("confirm_consent", "unpublish_selected")
+    actions = ("confirm_consent", "publish_selected", "unpublish_selected")
     readonly_fields = ConsentMediaAdminMixin.readonly_fields_consent
 
     @admin.display(boolean=True, description="Image")
@@ -164,7 +217,7 @@ class GalleryItemAdmin(ConsentMediaAdminMixin, admin.ModelAdmin):
     search_fields = ("title", "description", "alt_text", "consent_note")
     ordering = ("display_order", "-created_at")
     autocomplete_fields = ("category", "event")
-    actions = ("confirm_consent", "unpublish_selected")
+    actions = ("confirm_consent", "publish_selected", "unpublish_selected")
     readonly_fields = ConsentMediaAdminMixin.readonly_fields_consent
 
     def save_model(self, request, obj, form, change):
@@ -190,7 +243,7 @@ class TestimonialAdmin(ConsentMediaAdminMixin, admin.ModelAdmin):
     list_filter = ("is_published", "contains_minors", "consent_confirmed", "rating")
     search_fields = ("student_name", "display_name", "course_name", "text", "consent_note")
     ordering = ("display_order", "-created_at")
-    actions = ("confirm_consent", "unpublish_selected")
+    actions = ("confirm_consent", "publish_selected", "unpublish_selected")
     readonly_fields = ConsentMediaAdminMixin.readonly_fields_consent
 
     def save_model(self, request, obj, form, change):
