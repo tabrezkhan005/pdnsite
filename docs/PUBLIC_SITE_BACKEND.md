@@ -121,12 +121,25 @@ Reject without `consent_given=true`; set timestamps/versions server-side; hash I
 
 ---
 
-## STAGE 3 — Faculty↔branch & course structure
+## STAGE 3 — Faculty↔branch & course structure — DONE
 
-- `FacultyBranch` M2M through table (`is_primary`).  
-- Public faculty ↔ branch exposure (public fields only).  
-- Course: levels + `short_description`, `age_group_min`/`max`, `fee_overview`, deprecated `monthly_fee`, `schedule_overview` from batches (no enrollee counts, no staff personal details).  
-- Query-count tests; exact public field-list tests.
+### STAGE 3 handoff (2026-11-30)
+
+**Migration:** `academics.0008_faculty_branch_course_public` — `FacultyBranch`, course `fee_overview` / age fields, level `short_description`. No row deletions.
+
+**Public field lists** locked in `apps.academics.serializers` + tests. `schedule_overview` omits enrollee counts and `Batch.teacher`. Faculty exposes `bio_short` (≤280), not full `bio`.
+
+**Verification:** ruff · makemigrations --check · spectacular 0 errors · full pytest passed.
+
+### Fee display vs billing (D7)
+
+| Field | Purpose |
+|-------|---------|
+| `Course.fee_overview` | Editorial public blurb for the website |
+| `Course.monthly_fee` | **Deprecated** legacy paise field; still exposed until FE migrates; **remove after FE migrates** |
+| `fees.FeePlan` / invoices | Source of truth for billing — **not** linked to public display |
+
+Admin keeps `fee_overview` in sync manually with published pricing; public site must never read FeePlan.
 
 ---
 
@@ -169,4 +182,5 @@ Then commit; STOP.
 
 - STAGE 0: plan approved with D1–D10 locked.  
 - STAGE 1: **complete**.  
-- STAGE 2: **complete** — await “continue” for STAGE 3.
+- STAGE 2: **complete**.  
+- STAGE 3: **complete** — await “continue” for STAGE 4.

@@ -8,6 +8,7 @@ from .models import (
     Course,
     Enrollment,
     Faculty,
+    FacultyBranch,
     Holiday,
     Level,
 )
@@ -17,14 +18,29 @@ class LevelInline(admin.TabularInline):
     model = Level
     extra = 1
 
+
+class FacultyBranchInline(admin.TabularInline):
+    model = FacultyBranch
+    extra = 1
+    autocomplete_fields = ("branch",)
+
+
 @admin.register(Course)
 class CourseAdmin(admin.ModelAdmin):
-    list_display = ("title", "duration", "monthly_fee", "is_active", "display_order")
+    list_display = (
+        "title",
+        "duration",
+        "fee_overview",
+        "monthly_fee",
+        "is_active",
+        "display_order",
+    )
     list_filter = ("is_active",)
-    search_fields = ("title", "description")
+    search_fields = ("title", "description", "fee_overview")
     prepopulated_fields = {"slug": ("title",)}
     ordering = ("display_order", "title")
     inlines = [LevelInline]
+
 
 @admin.register(Branch)
 class BranchAdmin(admin.ModelAdmin):
@@ -34,12 +50,14 @@ class BranchAdmin(admin.ModelAdmin):
     prepopulated_fields = {"slug": ("name",)}
     ordering = ("display_order", "name")
 
+
 @admin.register(Faculty)
 class FacultyAdmin(admin.ModelAdmin):
     list_display = ("name", "role", "is_active", "display_order")
     list_filter = ("is_active",)
     search_fields = ("name", "role")
     ordering = ("display_order", "name")
+    inlines = [FacultyBranchInline]
 
 class EnrollmentInline(admin.TabularInline):
     model = Enrollment

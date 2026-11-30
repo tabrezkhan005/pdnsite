@@ -1,7 +1,7 @@
 import uuid
 
 from django.conf import settings
-from django.db.models import Q
+from django.db.models import Prefetch, Q
 from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework import permissions, status, viewsets
 from rest_framework.response import Response
@@ -78,10 +78,24 @@ class BranchViewSet(viewsets.ReadOnlyModelViewSet):
     Public API to list and retrieve active branches.
     """
 
-    queryset = Branch.objects.filter(is_active=True)
+    queryset = Branch.objects.none()
     serializer_class = BranchSerializer
     permission_classes = [permissions.AllowAny]
     lookup_field = "slug"
+
+    def get_queryset(self):
+        return (
+            Branch.objects.filter(is_active=True)
+            .prefetch_related(
+                Prefetch(
+                    "faculty_members",
+                    queryset=Faculty.objects.filter(is_active=True).order_by(
+                        "display_order", "name"
+                    ),
+                )
+            )
+            .order_by("display_order", "name")
+        )
 
 
 class CourseViewSet(viewsets.ReadOnlyModelViewSet):
@@ -89,10 +103,30 @@ class CourseViewSet(viewsets.ReadOnlyModelViewSet):
     Public API to list and retrieve active courses.
     """
 
-    queryset = Course.objects.filter(is_active=True)
+    queryset = Course.objects.none()
     serializer_class = CourseSerializer
     permission_classes = [permissions.AllowAny]
     lookup_field = "slug"
+
+    def get_queryset(self):
+        from .models import Batch, Level
+
+        return (
+            Course.objects.filter(is_active=True)
+            .prefetch_related(
+                Prefetch(
+                    "levels",
+                    queryset=Level.objects.order_by("order", "name"),
+                ),
+                Prefetch(
+                    "batches",
+                    queryset=Batch.objects.filter(is_active=True)
+                    .select_related("branch", "level")
+                    .order_by("branch__display_order", "start_time", "name"),
+                ),
+            )
+            .order_by("display_order", "title")
+        )
 
 
 class FacultyViewSet(viewsets.ReadOnlyModelViewSet):
@@ -100,9 +134,23 @@ class FacultyViewSet(viewsets.ReadOnlyModelViewSet):
     Public API to list and retrieve active faculty members.
     """
 
-    queryset = Faculty.objects.filter(is_active=True)
+    queryset = Faculty.objects.none()
     serializer_class = FacultySerializer
     permission_classes = [permissions.AllowAny]
+
+    def get_queryset(self):
+        return (
+            Faculty.objects.filter(is_active=True)
+            .prefetch_related(
+                Prefetch(
+                    "branches",
+                    queryset=Branch.objects.filter(is_active=True).order_by(
+                        "display_order", "name"
+                    ),
+                )
+            )
+            .order_by("display_order", "name")
+        )
 
 
 class PublicCertificateVerificationView(APIView):

@@ -31,8 +31,28 @@ class Course(TimeStampedModel, SoftDeleteModel):
     description = models.TextField()
     short_description = models.CharField(max_length=500, blank=True)
     duration = models.CharField(max_length=100, help_text="e.g., '6 months', '1 year'")
-    # Monthly fee in paise (e.g. 150000 = ₹1500)
-    monthly_fee = models.PositiveIntegerField(help_text="Fee in paise (e.g. 150000 = ₹1500)", null=True, blank=True)
+    # DEPRECATED for public display — use fee_overview. Not linked to FeePlan/billing.
+    monthly_fee = models.PositiveIntegerField(
+        help_text=(
+            "DEPRECATED for public site: prefer fee_overview. "
+            "Legacy paise amount; not linked to FeePlan/billing. Remove after FE migrates."
+        ),
+        null=True,
+        blank=True,
+    )
+    fee_overview = models.TextField(
+        blank=True,
+        help_text=(
+            "Editorial public fee blurb (e.g. 'From ₹1,500/month'). "
+            "Separate from FeePlan — admin keeps them in sync; never drives billing."
+        ),
+    )
+    age_group_min = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Minimum age in years (inclusive), if applicable."
+    )
+    age_group_max = models.PositiveSmallIntegerField(
+        null=True, blank=True, help_text="Maximum age in years (inclusive), if applicable."
+    )
     image = models.ImageField(upload_to="courses/", blank=True, null=True)
     is_active = models.BooleanField(default=True)
     display_order = models.PositiveIntegerField(default=0)
@@ -51,6 +71,12 @@ class Faculty(TimeStampedModel, SoftDeleteModel):
     image = models.ImageField(upload_to="faculty/", blank=True, null=True)
     is_active = models.BooleanField(default=True)
     display_order = models.PositiveIntegerField(default=0)
+    branches = models.ManyToManyField(
+        "Branch",
+        through="FacultyBranch",
+        related_name="faculty_members",
+        blank=True,
+    )
 
     class Meta(TimeStampedModel.Meta):
         verbose_name_plural = "Faculty"
@@ -67,10 +93,36 @@ class Faculty(TimeStampedModel, SoftDeleteModel):
         super().save(*args, **kwargs)
 
 
+class FacultyBranch(TimeStampedModel):
+    """Through table: a teacher may teach at several branches."""
+
+    faculty = models.ForeignKey(
+        Faculty, on_delete=models.CASCADE, related_name="faculty_branches"
+    )
+    branch = models.ForeignKey(
+        Branch, on_delete=models.CASCADE, related_name="faculty_branches"
+    )
+    is_primary = models.BooleanField(default=False)
+
+    class Meta(TimeStampedModel.Meta):
+        constraints = [
+            models.UniqueConstraint(
+                fields=["faculty", "branch"],
+                name="unique_faculty_branch",
+            )
+        ]
+        ordering = ["-is_primary", "created_at"]
+
+    def __str__(self):
+        primary = " (primary)" if self.is_primary else ""
+        return f"{self.faculty.name} @ {self.branch.name}{primary}"
+
+
 class Level(TimeStampedModel):
     course = models.ForeignKey(Course, on_delete=models.CASCADE, related_name="levels")
     name = models.CharField(max_length=255)
     order = models.PositiveIntegerField(default=0)
+    short_description = models.CharField(max_length=500, blank=True)
 
     class Meta:
         ordering = ["course", "order"]
