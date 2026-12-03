@@ -1,0 +1,87 @@
+/* Admin chrome — solid tokens so Tailwind opacity modifiers can't blank backgrounds */
+.admin-app {
+  --admin-canvas: #ebe4d8;
+  --admin-panel: #f7f3ec;
+  --admin-ink: #16120f;
+  --admin-muted: #5c534b;
+  --admin-line: #d0c4b0;
+  --admin-sidebar: #16120f;
+  --admin-accent: #9c2a2a;
+  --admin-accent-deep: #7a1f1f;
+  --admin-accent-soft: #e8c9a0;
+  --admin-good: #2f6b4f;
+  color: var(--admin-ink);
+  background: var(--admin-canvas);
+}
+
+.admin-display {
+  font-family: var(--font-admin-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.admin-app a:focus-visible,
+.admin-app button:focus-visible {
+  outline: 2px solid var(--admin-accent);
+  outline-offset: 2px;
+}
+
+.admin-sidebar {
+  background: #16120f !important;
+  color: #f7f3ec !important;
+}
+
+.admin-sidebar a,
+.admin-sidebar button {
+  color: inherit;
+}
+
+.admin-sidebar nav::-webkit-scrollbar {
+  width: 6px;
+}
+.admin-sidebar nav::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+}
+.admin-sidebar nav {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+
+.admin-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.375rem;
+  background: #9c2a2a;
+  color: #fff !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.admin-btn-primary:hover {
+  background: #7a1f1f;
+}
+
+.admin-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.375rem;
+  border: 1px solid #d0c4b0;
+  background: #fff;
+  color: #16120f !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.admin-btn-secondary:hover {
+  border-color: #16120f;
+}
+
+.admin-card {
+  border: 1px solid #d0c4b0;
+  background: #f7f3ec;
+  border-radius: 0.75rem;
+}
+.admin-card:hover {
+  border-color: #16120f;
+}

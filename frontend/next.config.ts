@@ -54,6 +54,8 @@ function mediaRemotePatterns(): NonNullable<NextConfig["images"]>["remotePattern
 const origin = backendOrigin();
 
 const nextConfig: NextConfig = {
+  // Django APPEND_SLASH APIs need trailing slashes; do not 308-strip before rewrite.
+  skipTrailingSlashRedirect: true,
   images: {
     // Only needed for local Docker media during `next dev`.
     dangerouslyAllowLocalIP: process.env.NODE_ENV === "development",
@@ -61,7 +63,12 @@ const nextConfig: NextConfig = {
   },
   async rewrites() {
     if (!origin) return [];
+    // Trailing-slash rule first so Django APPEND_SLASH POSTs keep the slash.
     return [
+      {
+        source: "/api/:path*/",
+        destination: `${origin}/api/:path*/`,
+      },
       {
         source: "/api/:path*",
         destination: `${origin}/api/:path*`,

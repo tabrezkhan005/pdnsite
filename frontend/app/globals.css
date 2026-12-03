@@ -2,6 +2,10 @@
 
 @plugin "tailwindcss-animate";
 
+/* Corbel dashboard is a large single file; force Tailwind to scan its utilities. */
+@source "../components/ui/corbel-sales-dashboard.tsx";
+@source "../components/ui/corbel-sales-dashboard-demo.tsx";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme {

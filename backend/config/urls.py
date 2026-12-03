@@ -56,6 +56,9 @@ urlpatterns = [
     path("api/v1/content/", include("apps.content.urls")),
     path("api/v1/communications/", include("apps.communications.urls")),
     path("api/v1/communications/anymail/", include("anymail.urls")),
+    path("api/v1/ops/", include("apps.ops.urls")),
+    path("api/v1/teacher/", include("apps.ops.teacher_urls")),
+    path("api/v1/lms/", include("apps.lms.urls")),
     *demo_urlpatterns(),
 ]
 

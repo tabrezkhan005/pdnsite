@@ -1,31 +1,25 @@
 "use client";
 
-import Link from "next/link";
 import { useAuth } from "@/components/AuthProvider";
 import FeesDuesPanel from "@/components/FeesDuesPanel";
 
 export default function StudentDuesPage() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const studentId = user?.student_profile?.id;
 
-  if (!user) return null;
-
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card p-4 flex justify-between items-center shadow-sm">
-        <h1 className="text-2xl font-heading font-bold text-primary">Fee Dues</h1>
-        <div className="flex items-center gap-4">
-          <Link href="/portal/student" className="text-sm font-medium text-primary hover:underline">
-            Dashboard
-          </Link>
-          <button onClick={logout} className="text-sm font-medium text-destructive hover:underline">
-            Logout
-          </button>
-        </div>
-      </header>
-      <main className="max-w-5xl mx-auto p-6">
-        <FeesDuesPanel studentId={studentId} />
-      </main>
+    <div className="mx-auto max-w-5xl space-y-5">
+      <div>
+        <h1 className="student-display text-3xl font-semibold md:text-4xl">Fee dues</h1>
+        <p className="mt-1 text-sm text-[#5c534b]">
+          Outstanding invoices for your enrollment. Guardians can pay from their portal too.
+        </p>
+      </div>
+      {studentId ? (
+        <FeesDuesPanel studentId={studentId} variant="student" />
+      ) : (
+        <p className="text-sm text-[#5c534b]">No student profile linked.</p>
+      )}
     </div>
   );
 }

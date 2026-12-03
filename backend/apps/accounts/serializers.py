@@ -50,25 +50,32 @@ class OTPVerifySerializer(serializers.Serializer):
 
 
 class LoginSerializer(serializers.Serializer):
-    email = serializers.EmailField()
+    """Portal login: username + password. Email still accepted for legacy/smoke clients."""
+
+    username = serializers.CharField(required=False, allow_blank=True)
+    email = serializers.EmailField(required=False, allow_blank=True)
     password = serializers.CharField(write_only=True)
 
     def validate(self, data):
-        email = data.get("email")
         password = data.get("password")
+        username = (data.get("username") or "").strip()
+        email = (data.get("email") or "").strip()
+        if not username and not email:
+            raise serializers.ValidationError("Username or email is required.")
 
-        # In Django, authenticate usually takes username.
-        # We need a custom backend if we authenticate with email directly,
-        # or we find the user by email first and authenticate.
-        # But for simplicity, assuming user is found by email:
-        try:
-            user_obj = User.objects.get(email=email)
-        except User.DoesNotExist as e:
-            raise serializers.ValidationError("Invalid email or password.") from e
+        user_obj = None
+        if username:
+            user_obj = User.objects.filter(username__iexact=username).first()
+            if user_obj is None and "@" in username:
+                user_obj = User.objects.filter(email__iexact=username).first()
+        if user_obj is None and email:
+            user_obj = User.objects.filter(email__iexact=email).first()
+        if user_obj is None:
+            raise serializers.ValidationError("Invalid username or password.")
 
         user = authenticate(username=user_obj.username, password=password)
         if not user:
-            raise serializers.ValidationError("Invalid email or password.")
+            raise serializers.ValidationError("Invalid username or password.")
 
         data["user"] = user
         return data

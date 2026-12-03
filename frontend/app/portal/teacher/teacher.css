@@ -1,0 +1,61 @@
+.teacher-app {
+  color: #16120f;
+  background: #ebe4d8;
+}
+
+.teacher-display {
+  font-family: var(--font-teacher-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.teacher-sidebar {
+  background: #1c2834 !important;
+  color: #f3f6f8 !important;
+}
+
+.teacher-sidebar nav::-webkit-scrollbar {
+  width: 6px;
+}
+.teacher-sidebar nav::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
+.teacher-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.375rem;
+  background: #9c2a2a;
+  color: #fff !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.teacher-btn-primary:hover {
+  background: #7a1f1f;
+}
+
+.teacher-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.375rem;
+  border: 1px solid #d0c4b0;
+  background: #fff;
+  color: #16120f !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.teacher-btn-secondary:hover {
+  border-color: #16120f;
+}
+
+.teacher-card {
+  border: 1px solid #d0c4b0;
+  background: #f7f3ec;
+  border-radius: 0.75rem;
+}
+.teacher-card:hover {
+  border-color: #16120f;
+}

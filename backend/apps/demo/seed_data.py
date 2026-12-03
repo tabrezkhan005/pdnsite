@@ -43,7 +43,9 @@ from apps.demo.constants import (
     DEMO_COURSE_SLUGS,
     DEMO_EVENT_SLUG,
     DEMO_GALLERY_CATEGORY_SLUG,
+    DEMO_GUARDIAN_PASSWORD,
     DEMO_GUARDIAN_PHONE,
+    DEMO_GUARDIAN_USERNAME,
     DEMO_MARKER,
     DEMO_PHONE_PREFIX,
     DEMO_STUDENT_PASSWORD,
@@ -498,10 +500,12 @@ def seed_demo_data(*, stdout=None, style=None) -> dict:
         for i in range(30):
             if i % 2 == 0:
                 phone = DEMO_GUARDIAN_PHONE if i == 0 else f"{DEMO_PHONE_PREFIX}{i:04d}"
+                username = DEMO_GUARDIAN_USERNAME if i == 0 else f"demo_guard{i}"
                 gu = _ensure_user(
-                    username=f"demo_guard{i}",
+                    username=username,
                     role=User.Role.GUARDIAN,
                     phone=phone,
+                    password=DEMO_GUARDIAN_PASSWORD,
                     first_name=FICTIONAL_FIRST[i % len(FICTIONAL_FIRST)],
                     last_name=FICTIONAL_LAST[i % len(FICTIONAL_LAST)],
                 )

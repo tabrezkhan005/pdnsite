@@ -1,15 +1,22 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import GuardianShell from "@/components/GuardianShell";
 import ChildSwitcher from "@/components/ChildSwitcher";
 import { useSelectedChild } from "@/hooks/useSelectedChild";
 import api from "@/lib/api";
 
+type AttendanceSummary = {
+  percentage?: number;
+  present?: number;
+  late?: number;
+  absent?: number;
+  excused?: number;
+};
+
 export default function GuardianAttendancePage() {
   const { childrenList, selectedId, setSelectedId, selected } = useSelectedChild();
 
-  const { data: summary, isLoading } = useQuery({
+  const { data: summary, isLoading, error, refetch } = useQuery<AttendanceSummary>({
     queryKey: ["guardian-attendance", selectedId],
     queryFn: async () => {
       const res = await api.get("/v1/attendance/summary/", {
@@ -20,53 +27,67 @@ export default function GuardianAttendancePage() {
     enabled: !!selectedId,
   });
 
+  const tiles = [
+    { label: "Present", value: summary?.present, color: "text-emerald-800" },
+    { label: "Late", value: summary?.late, color: "text-amber-800" },
+    { label: "Absent", value: summary?.absent, color: "text-[#9c2a2a]" },
+    { label: "Excused", value: summary?.excused, color: "text-sky-800" },
+  ];
+
   return (
-    <GuardianShell>
-      <div className="space-y-6">
+    <div className="mx-auto max-w-5xl space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-heading font-semibold">Attendance</h2>
-          <p className="text-sm text-muted-foreground">Summary for the selected child.</p>
+          <h1 className="guardian-display text-3xl font-semibold md:text-4xl">Attendance</h1>
+          <p className="mt-1 text-sm text-[#5c534b]">Summary for the selected child.</p>
         </div>
-
-        <ChildSwitcher
-          childrenList={childrenList}
-          selectedId={selectedId}
-          onChange={setSelectedId}
-        />
-
-        {!selected ? (
-          <p className="text-muted-foreground">Select a child to view attendance.</p>
-        ) : isLoading ? (
-          <p className="text-muted-foreground">Loading...</p>
-        ) : summary ? (
-          <div className="space-y-4 max-w-md">
-            <div className="text-center p-6 bg-accent rounded-lg border border-accent-foreground/10">
-              <span className="text-4xl font-bold text-primary">{summary.percentage}%</span>
-              <p className="text-sm text-muted-foreground mt-1">Overall Attendance</p>
-            </div>
-            <div className="grid grid-cols-2 gap-2 text-sm">
-              <div className="p-3 bg-card rounded border border-border flex justify-between">
-                <span className="text-muted-foreground">Present</span>
-                <span className="font-medium text-green-500">{summary.present}</span>
-              </div>
-              <div className="p-3 bg-card rounded border border-border flex justify-between">
-                <span className="text-muted-foreground">Late</span>
-                <span className="font-medium text-yellow-500">{summary.late}</span>
-              </div>
-              <div className="p-3 bg-card rounded border border-border flex justify-between">
-                <span className="text-muted-foreground">Absent</span>
-                <span className="font-medium text-destructive">{summary.absent}</span>
-              </div>
-              <div className="p-3 bg-card rounded border border-border flex justify-between">
-                <span className="text-muted-foreground">Excused</span>
-                <span className="font-medium text-blue-500">{summary.excused}</span>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <p className="text-muted-foreground">No attendance data yet.</p>
-        )}
+        <button type="button" onClick={() => refetch()} className="guardian-btn-secondary h-10 px-3 text-sm">
+          Refresh
+        </button>
       </div>
-    </GuardianShell>
+
+      <ChildSwitcher
+        childrenList={childrenList}
+        selectedId={selectedId}
+        onChange={setSelectedId}
+        tone="guardian"
+      />
+
+      {!selected ? (
+        <p className="text-sm text-[#5c534b]">Select a child to view attendance.</p>
+      ) : isLoading ? (
+        <p className="text-sm text-[#5c534b]">Loading…</p>
+      ) : error ? (
+        <p className="text-sm text-[#9c2a2a]">Failed to load attendance.</p>
+      ) : summary ? (
+        <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+          <div className="guardian-card flex flex-col items-center justify-center p-8 text-center">
+            <p className="text-5xl font-semibold tabular-nums text-[#9c2a2a]">
+              {summary.percentage == null ? "—" : `${summary.percentage}%`}
+            </p>
+            <p className="mt-2 text-xs font-semibold uppercase tracking-[0.08em] text-[#5c534b]">
+              Overall attendance
+            </p>
+            <p className="mt-3 text-sm font-medium">{selected.full_name}</p>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {tiles.map((t) => (
+              <div key={t.label} className="guardian-card p-4">
+                <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#5c534b]">
+                  {t.label}
+                </p>
+                <p className={`mt-2 text-3xl font-semibold tabular-nums ${t.color}`}>
+                  {t.value ?? 0}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="guardian-card p-8 text-center text-sm text-[#5c534b]">
+          No attendance data yet.
+        </div>
+      )}
+    </div>
   );
 }

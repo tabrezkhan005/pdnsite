@@ -109,52 +109,38 @@ def main() -> None:
         fail(f"expected 401/403 for anonymous /me/, got {r.status_code}")
     ok("Protected endpoint rejects anonymous")
 
-    def password_login(email: str, password: str) -> requests.Session:
+    def password_login(username: str, password: str) -> requests.Session:
         s = requests.Session()
         s.headers.update({"Referer": fe + "/"})
         s.get(f"{api}/v1/auth/csrf/", timeout=30)
         token = s.cookies.get("csrftoken")
         resp = s.post(
             f"{api}/v1/auth/login/",
-            json={"email": email, "password": password},
+            json={"username": username, "password": password},
             headers={"X-CSRFToken": token},
             timeout=30,
         )
         if resp.status_code != 200:
-            fail(f"login {email} → {resp.status_code}: {resp.text[:200]}")
+            fail(f"login {username} → {resp.status_code}: {resp.text[:200]}")
         return s
 
-    admin_email = os.environ.get("DEMO_ADMIN_EMAIL", "demo_admin@demo.pdn.test")
+    admin_user = os.environ.get("DEMO_ADMIN_USERNAME", "demo_admin")
     admin_pass = os.environ.get("DEMO_ADMIN_PASSWORD", "demo-admin")
-    teacher_email = os.environ.get(
-        "DEMO_TEACHER_EMAIL", "demo_teacher@demo.pdn.test"
-    )
+    teacher_user = os.environ.get("DEMO_TEACHER_USERNAME", "demo_teacher")
     teacher_pass = os.environ.get("DEMO_TEACHER_PASSWORD", "demo-teacher")
-    student_email = os.environ.get(
-        "DEMO_STUDENT_EMAIL", "demo_student@demo.pdn.test"
-    )
+    student_user = os.environ.get("DEMO_STUDENT_USERNAME", "demo_student")
     student_pass = os.environ.get("DEMO_STUDENT_PASSWORD", "demo-student")
-    guardian_phone = os.environ.get("DEMO_GUARDIAN_PHONE", "+919900000001")
+    guardian_user = os.environ.get("DEMO_GUARDIAN_USERNAME", "demo_guard0")
+    guardian_pass = os.environ.get("DEMO_GUARDIAN_PASSWORD", "demo-guardian")
 
-    admin = password_login(admin_email, admin_pass)
+    admin = password_login(admin_user, admin_pass)
+    if admin.get(f"{api}/v1/auth/me/", timeout=30).json().get("role") != "ADMIN":
+        fail("Admin login did not return ADMIN role")
     ok("Admin login")
-    password_login(teacher_email, teacher_pass)
+    password_login(teacher_user, teacher_pass)
     ok("Teacher login")
-    password_login(student_email, student_pass)
+    password_login(student_user, student_pass)
     ok("Student login")
-
-    g = requests.Session()
-    g.headers.update({"Referer": fe + "/"})
-    g.get(f"{api}/v1/auth/csrf/", timeout=30)
-    token = g.cookies.get("csrftoken")
-    r = g.post(
-        f"{api}/v1/auth/request-otp/",
-        json={"phone": guardian_phone},
-        headers={"X-CSRFToken": token},
-        timeout=30,
-    )
-    if r.status_code != 200:
-        fail(f"request-otp → {r.status_code}: {r.text[:200]}")
 
     r = admin.get(f"{api}/v1/demo/outbox/", timeout=30)
     if r.status_code != 200:
@@ -162,25 +148,10 @@ def main() -> None:
             f"demo outbox → {r.status_code} "
             "(requires staging DEMO_FEATURES_ENABLED + admin session)"
         )
-    otp = None
-    for row in r.json().get("results", []):
-        if row.get("kind") == "OTP" and row.get("otp_code"):
-            otp = row["otp_code"]
-            break
-    if not otp:
-        fail("No OTP in demo outbox after request-otp")
-    ok("Demo outbox (admin) + OTP")
+    ok("Demo outbox (admin)")
 
-    token = g.cookies.get("csrftoken") or token
-    r = g.post(
-        f"{api}/v1/auth/verify-otp/",
-        json={"phone": guardian_phone, "otp": otp},
-        headers={"X-CSRFToken": token},
-        timeout=30,
-    )
-    if r.status_code != 200:
-        fail(f"verify-otp → {r.status_code}: {r.text[:200]}")
-    ok("Guardian OTP login")
+    g = password_login(guardian_user, guardian_pass)
+    ok("Guardian login")
 
     r = g.get(f"{api}/v1/auth/me/", timeout=30)
     if r.status_code != 200:

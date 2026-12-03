@@ -2344,6 +2344,8 @@ components:
     Login:
       type: object
       properties:
+        username:
+          type: string
         email:
           type: string
           format: email
@@ -2351,7 +2353,6 @@ components:
           type: string
           writeOnly: true
       required:
-      - email
       - password
     MeetingUrl:
       type: object

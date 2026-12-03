@@ -8,7 +8,7 @@ Short answers you can give the school owner during or after the walkthrough.
 
 - **Payments:** No real card/UPI capture. **Simulate payment (demo)** runs the same server webhook path (allocate + receipt) with a fake gateway. Razorpay test keys are optional later.
 - **WhatsApp / SMS / email delivery:** Fake clients. Messages appear in **Admin → Demo outbox**, not on Meta or SES.
-- **OTP:** Real login logic; the code is visible only in the staging outbox (not in production).
+- **Portal login:** Username + password (real session auth). OTP APIs still exist for optional phone flows; staging outbox can show OTPs if used.
 - **People and photos:** Fictional names, reserved test phones (`+91990000…`), generated placeholder images — not her students.
 
 ### What is real?

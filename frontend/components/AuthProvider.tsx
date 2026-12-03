@@ -21,10 +21,25 @@ export type User = {
   student_profile?: ChildStudent | null;
 };
 
+export function portalPathForRole(role: User["role"]): string {
+  switch (role) {
+    case "ADMIN":
+      return "/portal/admin";
+    case "STAFF":
+      return "/portal/teacher";
+    case "GUARDIAN":
+      return "/portal/guardian";
+    case "STUDENT":
+      return "/portal/student";
+    default:
+      return "/portal";
+  }
+}
+
 type AuthContextType = {
   user: User | null;
   isLoading: boolean;
-  login: (phone: string, otp: string) => Promise<void>;
+  login: (username: string, password: string) => Promise<User>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
 };
@@ -51,10 +66,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     fetchUser();
   }, []);
 
-  const login = async (phone: string, otp: string) => {
+  const login = async (username: string, password: string) => {
     await api.get("/v1/auth/csrf/");
-    const { data } = await api.post("/v1/auth/verify-otp/", { phone, otp });
+    const { data } = await api.post("/v1/auth/login/", { username, password });
     setUser(data);
+    return data as User;
   };
 
   const logout = async () => {

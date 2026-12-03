@@ -142,7 +142,7 @@ export default function BroadcastsPage() {
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <Link href="/portal/admin" className="text-sm text-primary hover:underline">
-            ← Admin
+            â† Admin
           </Link>
           <h1 className="text-3xl font-bold tracking-tight">Broadcasts</h1>
           <p className="text-muted-foreground">Manage bulk communications and announcements.</p>
@@ -188,7 +188,7 @@ export default function BroadcastsPage() {
                   ) : (
                     templates.map((t) => (
                       <option key={t.id} value={t.id}>
-                        {t.key} · {t.channel} ({t.approval_status})
+                        {t.key} Â· {t.channel} ({t.approval_status})
                       </option>
                     ))
                   )}
@@ -269,7 +269,7 @@ export default function BroadcastsPage() {
                       {broadcast.preview_count} users
                       <br />
                       <span className="text-xs text-muted-foreground">
-                        ₹{(broadcast.preview_cost_paise / 100).toFixed(2)} est.
+                        â‚¹{(broadcast.preview_cost_paise / 100).toFixed(2)} est.
                       </span>
                     </TableCell>
                     <TableCell>

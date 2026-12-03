@@ -102,3 +102,27 @@ def test_throttling():
     # 6th attempt should be throttled (429)
     resp = client.post(reverse("request-otp"), {"phone": "9876543216"})
     assert resp.status_code == 429
+
+
+@pytest.mark.django_db
+def test_password_login_username():
+    from apps.accounts.models import User
+
+    User.objects.create_user(
+        username="portal_admin",
+        email="portal_admin@example.com",
+        password="secret-pass",
+        role=User.Role.ADMIN,
+    )
+    client = APIClient()
+    resp = client.post(
+        reverse("login"), {"username": "portal_admin", "password": "secret-pass"}
+    )
+    assert resp.status_code == 200
+    assert resp.data["role"] == "ADMIN"
+    assert resp.data["username"] == "portal_admin"
+
+    bad = client.post(
+        reverse("login"), {"username": "portal_admin", "password": "wrong"}
+    )
+    assert bad.status_code == 400

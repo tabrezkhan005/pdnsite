@@ -42,7 +42,22 @@ class SessionSerializer(serializers.ModelSerializer):
         ]
 
 class LeaveRequestSerializer(serializers.ModelSerializer):
+    student_name = serializers.CharField(source="student.full_name", read_only=True)
+
     class Meta:
         model = LeaveRequest
-        fields = ["id", "student", "session", "from_date", "to_date", "reason", "status", "requested_by", "decided_by", "decided_at", "created_at"]
+        fields = [
+            "id",
+            "student",
+            "student_name",
+            "session",
+            "from_date",
+            "to_date",
+            "reason",
+            "status",
+            "requested_by",
+            "decided_by",
+            "decided_at",
+            "created_at",
+        ]
         read_only_fields = ["status", "requested_by", "decided_by", "decided_at", "created_at"]

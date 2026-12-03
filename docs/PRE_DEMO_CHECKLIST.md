@@ -27,14 +27,14 @@ python manage.py reset_demo
 
 ## 3. Logins on phone (mobile data **and** Wi‑Fi)
 
-For each role: `/login` → Send OTP → read code in Demo outbox → Verify.
+For each role: `/login` → username + password → correct portal dashboard.
 
-| Role | Phone | OK on data | OK on Wi‑Fi |
-|------|-------|------------|-------------|
-| Admin | `+919900000000` | [ ] | [ ] |
-| Teacher | `+919900001000` | [ ] | [ ] |
-| Guardian | `+919900000001` | [ ] | [ ] |
-| Student | `+919900009001` | [ ] | [ ] |
+| Role | Username / password | OK on data | OK on Wi‑Fi |
+|------|---------------------|------------|-------------|
+| Admin | `demo_admin` / `demo-admin` → `/portal/admin` | [ ] | [ ] |
+| Teacher | `demo_teacher` / `demo-teacher` | [ ] | [ ] |
+| Guardian | `demo_guard0` / `demo-guardian` | [ ] | [ ] |
+| Student | `demo_student` / `demo-student` | [ ] | [ ] |
 
 - [ ] Guardian sees **two** children
 - [ ] Simulate payment on dues succeeds; receipt appears
@@ -67,7 +67,7 @@ python scripts/post_deploy_smoke.py --frontend-url https://YOUR.vercel.app --bac
 ## 7. Day-of kit
 
 - [ ] Phone charged; hotspot backup
-- [ ] Second device for outbox OTP (laptop)
+- [ ] Credentials card / DEMO_SCRIPT open on laptop
 - [ ] Quiet 20-minute slot booked with her
 
 **If any critical box fails, reschedule — do not demo a half-broken stack.**

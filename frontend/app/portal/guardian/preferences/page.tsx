@@ -2,10 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import GuardianShell from "@/components/GuardianShell";
-import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import api from "@/lib/api";
 
 type Preferences = {
@@ -64,54 +61,63 @@ export default function GuardianPreferencesPage() {
   };
 
   return (
-    <GuardianShell>
-      <div className="space-y-6">
+    <div className="mx-auto max-w-5xl space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-heading font-semibold">Notification Preferences</h2>
-          <p className="text-sm text-muted-foreground">Choose how PDN contacts you.</p>
+          <h1 className="guardian-display text-3xl font-semibold md:text-4xl">
+            Notification preferences
+          </h1>
+          <p className="mt-1 text-sm text-[#5c534b]">Choose how PDN contacts you.</p>
         </div>
-
-        {loading ? (
-          <p className="text-muted-foreground">Loading...</p>
-        ) : !preferences ? (
-          <p className="text-muted-foreground">Preferences are only available for guardian accounts.</p>
-        ) : (
-          <>
-            <div className="grid gap-6 md:grid-cols-2">
-              {(["wa", "email"] as const).map((group) => (
-                <Card key={group}>
-                  <CardHeader>
-                    <CardTitle>{group === "wa" ? "WhatsApp" : "Email"}</CardTitle>
-                    <CardDescription>
-                      {group === "wa" ? "Messages to your phone" : "Messages to your inbox"}
-                    </CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    {LABELS.filter((l) => l.group === group).map((item) => (
-                      <div key={item.key} className="flex items-center justify-between gap-4">
-                        <div>
-                          <p className="font-medium">{item.title}</p>
-                          <p className="text-sm text-muted-foreground">{item.hint}</p>
-                        </div>
-                        <Switch
-                          checked={preferences[item.key]}
-                          onCheckedChange={() =>
-                            setPreferences({ ...preferences, [item.key]: !preferences[item.key] })
-                          }
-                          aria-label={item.title}
-                        />
-                      </div>
-                    ))}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-            <Button onClick={handleSave} disabled={saving}>
-              {saving ? "Saving..." : "Save preferences"}
-            </Button>
-          </>
-        )}
+        {preferences ? (
+          <button
+            type="button"
+            onClick={handleSave}
+            disabled={saving}
+            className="guardian-btn-primary h-10 px-4 text-sm disabled:opacity-60"
+          >
+            {saving ? "Saving…" : "Save preferences"}
+          </button>
+        ) : null}
       </div>
-    </GuardianShell>
+
+      {loading ? (
+        <p className="text-sm text-[#5c534b]">Loading…</p>
+      ) : !preferences ? (
+        <div className="guardian-card p-8 text-center text-sm text-[#5c534b]">
+          Preferences are only available for guardian accounts.
+        </div>
+      ) : (
+        <div className="grid gap-4 md:grid-cols-2">
+          {(["wa", "email"] as const).map((group) => (
+            <section key={group} className="guardian-card p-5">
+              <h2 className="guardian-display text-xl font-semibold">
+                {group === "wa" ? "WhatsApp" : "Email"}
+              </h2>
+              <p className="mt-1 text-xs text-[#5c534b]">
+                {group === "wa" ? "Messages to your phone" : "Messages to your inbox"}
+              </p>
+              <div className="mt-4 space-y-4">
+                {LABELS.filter((l) => l.group === group).map((item) => (
+                  <div key={item.key} className="flex items-center justify-between gap-4">
+                    <div>
+                      <p className="text-sm font-semibold">{item.title}</p>
+                      <p className="text-xs text-[#5c534b]">{item.hint}</p>
+                    </div>
+                    <Switch
+                      checked={preferences[item.key]}
+                      onCheckedChange={() =>
+                        setPreferences({ ...preferences, [item.key]: !preferences[item.key] })
+                      }
+                      aria-label={item.title}
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
   );
 }

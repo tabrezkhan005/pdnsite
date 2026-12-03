@@ -62,7 +62,7 @@ export default function DemoOutboxPage() {
         <div>
           <h1 className="text-2xl font-heading font-bold text-primary">Demo outbox</h1>
           <p className="text-sm text-muted-foreground">
-            Staging only — fake messages and OTP codes. Nothing is sent for real.
+            Staging only â€” fake messages and OTP codes. Nothing is sent for real.
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -76,7 +76,7 @@ export default function DemoOutboxPage() {
       </header>
 
       <main className="max-w-5xl mx-auto p-6">
-        {isLoading && <p className="text-muted-foreground">Loading…</p>}
+        {isLoading && <p className="text-muted-foreground">Loadingâ€¦</p>}
         {error && (
           <p className="text-destructive text-sm">
             Could not load outbox. Confirm you are admin on a staging API with demo features.
@@ -104,7 +104,7 @@ export default function DemoOutboxPage() {
                         {new Date(row.created_at).toLocaleString()}
                       </td>
                       <td className="p-3 font-medium">{row.kind}</td>
-                      <td className="p-3">{row.template_key || "—"}</td>
+                      <td className="p-3">{row.template_key || "â€”"}</td>
                       <td className="p-3 font-mono text-xs">{row.recipient_masked}</td>
                       <td className="p-3">{row.status}</td>
                       <td className="p-3">
@@ -114,7 +114,7 @@ export default function DemoOutboxPage() {
                           </span>
                         ) : (
                           <span className="text-muted-foreground text-xs line-clamp-2">
-                            {row.body_preview || "—"}
+                            {row.body_preview || "â€”"}
                           </span>
                         )}
                       </td>

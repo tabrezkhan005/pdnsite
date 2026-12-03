@@ -1,0 +1,84 @@
+.student-app {
+  color: #16120f;
+  background: #ebe4d8;
+}
+
+.student-display {
+  font-family: var(--font-student-display), "Cormorant Garamond", Georgia, serif;
+}
+
+.student-sidebar {
+  background: #1c2834 !important;
+  color: #f3f6f8 !important;
+}
+
+.student-sidebar nav::-webkit-scrollbar {
+  width: 6px;
+}
+.student-sidebar nav::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+}
+
+.student-btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.375rem;
+  background: #9c2a2a;
+  color: #fff !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.student-btn-primary:hover {
+  background: #7a1f1f;
+}
+.student-btn-primary:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.student-btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  border-radius: 0.375rem;
+  border: 1px solid #d0c4b0;
+  background: #fff;
+  color: #16120f !important;
+  font-weight: 600;
+  text-decoration: none;
+}
+.student-btn-secondary:hover {
+  border-color: #16120f;
+}
+.student-btn-secondary:disabled {
+  opacity: 0.55;
+}
+
+.student-card {
+  border: 1px solid #d0c4b0;
+  background: #f7f3ec;
+  border-radius: 0.75rem;
+}
+.student-card:hover {
+  border-color: #16120f;
+}
+
+.student-input,
+.student-select,
+.student-textarea {
+  border: 1px solid #d0c4b0;
+  background: #f7f3ec;
+  color: #16120f;
+  border-radius: 0.375rem;
+  outline: none;
+  width: 100%;
+}
+.student-input:focus,
+.student-select:focus,
+.student-textarea:focus {
+  border-color: #16120f;
+}

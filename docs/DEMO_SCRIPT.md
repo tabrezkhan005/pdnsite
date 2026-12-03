@@ -8,18 +8,16 @@ Walk the school owner through the **staging demo** on her phone (mobile data fir
 
 ## Credentials (after `seed_demo`)
 
-Portal login is **phone + OTP** (no password on `/login`).
+Portal login is **username + password** on `/login`. Admins land on `/portal/admin`.
 
-| Role | Phone | How to get OTP |
-|------|-------|----------------|
-| Admin | `+919900000000` | Send OTP → **Admin → Demo outbox** |
-| Teacher | `+919900001000` | Same |
-| Guardian (two children) | `+919900000001` | Same |
-| Student | `+919900009001` | Same |
+| Role | Username | Password |
+|------|----------|----------|
+| Admin | `demo_admin` | `demo-admin` |
+| Teacher | `demo_teacher` | `demo-teacher` |
+| Guardian (two children) | `demo_guard0` | `demo-guardian` |
+| Student | `demo_student` | `demo-student` |
 
-Password/email logins still work for **API smoke scripts** and **Django admin** (`demo_admin` / `demo-admin`). Prefer OTP for the live walkthrough so she sees the real guardian flow.
-
-**OTP ritual (every role):** open `/login` → enter phone → **Send OTP** → on laptop open `/portal/admin/demo-outbox` (already logged in as admin) → read the 6-digit **OTP** row → enter on phone → **Verify**.
+Django admin (`/admin/`) uses the same admin username/password. OTP endpoints remain available for API/smoke; the portal UI no longer uses them.
 
 ---
 
@@ -61,7 +59,7 @@ Say aloud once: *“Nothing here charges a card or texts a real parent. The yell
 
 ### 5:00–9:00 — Guardian: kids, attendance, dues, pay, receipt
 
-1. Log out public browsing → `/login` as guardian `+919900000001` (OTP via outbox).
+1. Log out public browsing → `/login` as guardian `demo_guard0` / `demo-guardian`.
 2. Land on `/portal/guardian`. Show **two children** in the switcher — *“One login for siblings.”*
 3. **Attendance** → past classes present/absent/late.
 4. **Dues** → outstanding invoices (due / overdue / partial exist in seed).
@@ -76,7 +74,7 @@ Say aloud once: *“Nothing here charges a card or texts a real parent. The yell
 
 ### 9:00–11:00 — Student join window (brief)
 
-1. Logout → login as student `+919900009001`.
+1. Logout → login as student `demo_student` / `demo-student`.
 2. Student dashboard: next session / **Join** (only if within the 10‑minute window and `meeting_url` is set — if not open, say *“Join unlocks shortly before class; demo batches are mostly offline so the button may stay closed — that’s intentional.”*).
 3. Point at **Dues** link for the same child.
 
@@ -84,7 +82,7 @@ Say aloud once: *“Nothing here charges a card or texts a real parent. The yell
 
 ### 11:00–13:00 — Teacher marks attendance (&lt; 1 minute)
 
-1. Logout → teacher `+919900001000`.
+1. Logout → teacher `demo_teacher` / `demo-teacher`.
 2. `/portal/teacher` → pick a **today/upcoming or recent** session → open roster.
 3. Mark 2–3 students Present/Absent → save.
 4. Stopwatch energy: *“This is the daily job — under a minute once the class list is open.”*
@@ -95,9 +93,9 @@ Say aloud once: *“Nothing here charges a card or texts a real parent. The yell
 
 ### 13:00–18:00 — Admin ops + certificates + consent
 
-Login admin `+919900000000`.
+Login admin `demo_admin` / `demo-admin` (should land on `/portal/admin`).
 
-1. `/portal/admin` — Broadcasts, Certificates, **Demo outbox** (show fake WhatsApp/email/OTP rows; Clear outbox before her next practice if needed).
+1. `/portal/admin` — Broadcasts, Certificates, **Demo outbox** (show fake WhatsApp/email rows; Clear outbox before her next practice if needed).
 2. **Broadcasts** → open preview/create UI; *don’t* send a huge live blast; show audience preview. Say messages are simulated.
 3. **Certificates** → issue (or open an existing issued one) → copy public **`/verify/{id}`** → open in private browser. Note: student name hidden by default.
 4. Mention one **revoked** certificate in seed — verify shows revoked/invalid-safe envelope.

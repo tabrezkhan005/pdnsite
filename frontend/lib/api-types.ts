@@ -1260,8 +1260,9 @@ export interface components {
          */
         LeaveRequestStatusEnum: "PENDING" | "APPROVED" | "REJECTED";
         Login: {
+            username?: string;
             /** Format: email */
-            email: string;
+            email?: string;
             password: string;
         };
         MeetingUrl: {

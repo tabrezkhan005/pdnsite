@@ -7,7 +7,7 @@ Usage:
   python scripts/verify_demo_auth_proxy.py --frontend-url https://app.vercel.app
 
 Env defaults:
-  DEMO_ADMIN_USER / DEMO_ADMIN_PASSWORD (default demo_admin / demo-admin)
+  DEMO_ADMIN_USERNAME / DEMO_ADMIN_PASSWORD (default demo_admin / demo-admin)
 """
 
 from __future__ import annotations
@@ -36,8 +36,8 @@ def main() -> None:
         help="Vercel / Next origin (proxy host)",
     )
     parser.add_argument(
-        "--email",
-        default=os.environ.get("DEMO_ADMIN_EMAIL", "demo_admin@demo.pdn.test"),
+        "--username",
+        default=os.environ.get("DEMO_ADMIN_USERNAME", "demo_admin"),
     )
     parser.add_argument(
         "--password",
@@ -59,16 +59,16 @@ def main() -> None:
     ok("CSRF cookie set via proxy")
 
     csrf = session.cookies.get("csrftoken")
-    # 2) Password login (email + password)
+    # 2) Password login (username + password)
     r = session.post(
         f"{api}/v1/auth/login/",
-        json={"email": args.email, "password": args.password},
+        json={"username": args.username, "password": args.password},
         headers={"X-CSRFToken": csrf},
         timeout=30,
     )
     if r.status_code != 200:
         fail(f"POST login → {r.status_code}: {r.text[:300]}")
-    ok(f"Logged in as {args.email}")
+    ok(f"Logged in as {args.username}")
 
     # 3) Authenticated GET
     r = session.get(f"{api}/v1/auth/me/", timeout=30)

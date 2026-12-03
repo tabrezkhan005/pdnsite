@@ -109,6 +109,8 @@ LOCAL_APPS = [
     "apps.content",
     "apps.analytics",  # Phase 6 stub — intentionally empty
     "apps.demo",  # staging outbox / simulate-pay; URLs gated by DEMO_FEATURES_ENABLED
+    "apps.ops",  # admin operations API
+    "apps.lms",  # lessons + quizzes
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS

@@ -1,15 +1,21 @@
 "use client";
 
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { useAuth } from "@/components/AuthProvider";
 import { useQuery } from "@tanstack/react-query";
-import { toast } from "sonner";
+import {
+  ArrowRight,
+  BookOpen,
+  ClipboardCheck,
+  ClipboardList,
+  MessageSquareHeart,
+  Wallet,
+} from "lucide-react";
+import { useAuth } from "@/components/AuthProvider";
 import api from "@/lib/api";
 
 type Session = {
   id: string;
-  batch: string;
   batch_name?: string;
   starts_at: string;
   ends_at: string;
@@ -18,14 +24,24 @@ type Session = {
   meeting_url?: string;
 };
 
+type AttendanceSummary = {
+  percentage?: number;
+  present?: number;
+  late?: number;
+  absent?: number;
+  excused?: number;
+};
+
 export default function StudentPortal() {
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const [joinError, setJoinError] = useState("");
   const [isJoining, setIsJoining] = useState(false);
-  const [leaveReason, setLeaveReason] = useState("");
-  const [leaveFrom, setLeaveFrom] = useState("");
-  const [leaveTo, setLeaveTo] = useState("");
   const [nowMs, setNowMs] = useState<number | null>(null);
+
+  const name =
+    `${user?.first_name || ""} ${user?.last_name || ""}`.trim() ||
+    user?.username ||
+    "Student";
 
   useEffect(() => {
     const tick = () => setNowMs(Date.now());
@@ -37,12 +53,9 @@ export default function StudentPortal() {
     };
   }, []);
 
-  const { data: summary, isLoading: summaryLoading } = useQuery({
+  const { data: summary, isLoading: summaryLoading } = useQuery<AttendanceSummary>({
     queryKey: ["attendance-summary"],
-    queryFn: async () => {
-      const res = await api.get("/v1/attendance/summary/");
-      return res.data;
-    },
+    queryFn: async () => (await api.get("/v1/attendance/summary/")).data,
   });
 
   const { data: sessions = [], isLoading: sessionsLoading } = useQuery({
@@ -59,8 +72,7 @@ export default function StudentPortal() {
     const upcoming = sessions
       .filter((s) => s.status !== "CANCELLED")
       .sort((a, b) => new Date(a.starts_at).getTime() - new Date(b.starts_at).getTime());
-    const session =
-      upcoming.find((s) => new Date(s.ends_at).getTime() >= nowMs) || null;
+    const session = upcoming.find((s) => new Date(s.ends_at).getTime() >= nowMs) || null;
     if (!session) return null;
     const starts = new Date(session.starts_at).getTime();
     const ends = new Date(session.ends_at).getTime();
@@ -70,6 +82,7 @@ export default function StudentPortal() {
       batch_name: session.batch_name || "Class session",
       starts_at: session.starts_at,
       ends_at: session.ends_at,
+      mode: session.mode,
       is_open: nowMs >= openFrom && nowMs <= ends && !!session.meeting_url,
     };
   }, [sessions, nowMs]);
@@ -80,188 +93,143 @@ export default function StudentPortal() {
     setJoinError("");
     try {
       const res = await api.post(`/v1/attendance/sessions/${nextSession.id}/join/`);
-      if (res.data.meeting_url) {
-        window.open(res.data.meeting_url, "_blank");
-      }
+      if (res.data.meeting_url) window.open(res.data.meeting_url, "_blank");
     } catch (err) {
       const error = err as { response?: { data?: { detail?: string } } };
       setJoinError(
         error.response?.data?.detail ||
-          "Failed to join session. Please ensure you are within the 10 minute window."
+          "Failed to join. Join opens 10 minutes before class when a meeting link is set."
       );
     } finally {
       setIsJoining(false);
     }
   };
 
-  const handleLeaveSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-      const studentPk = user?.student_profile?.id;
-      await api.post("/v1/attendance/leaves/", {
-        from_date: leaveFrom,
-        to_date: leaveTo,
-        reason: leaveReason,
-        ...(studentPk ? { student: studentPk } : {}),
-      });
-      toast.success("Leave request submitted");
-      setLeaveReason("");
-      setLeaveFrom("");
-      setLeaveTo("");
-    } catch {
-      toast.error("Failed to submit leave request");
-    }
-  };
-
-  if (!user) return null;
-
   return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b border-border bg-card p-4 flex justify-between items-center shadow-sm">
-        <h1 className="text-2xl font-heading font-bold text-primary">Student Dashboard</h1>
-        <div className="flex items-center gap-4 flex-wrap justify-end">
-          <span className="text-sm text-muted-foreground">Welcome, {user.first_name}</span>
-          <Link href="/portal/student/dues" className="text-sm font-medium text-primary hover:underline">
-            Dues
+    <div className="mx-auto max-w-5xl space-y-8">
+      <section className="relative overflow-hidden rounded-2xl border border-[#d0c4b0] bg-[#f7f3ec] px-6 py-7 md:px-8">
+        <div
+          className="pointer-events-none absolute inset-0"
+          style={{
+            background:
+              "radial-gradient(800px 260px at 0% 0%, rgba(28,40,52,.12), transparent 55%), radial-gradient(700px 240px at 100% 0%, rgba(156,42,42,.12), transparent 50%)",
+          }}
+          aria-hidden="true"
+        />
+        <div className="relative flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-[#5c534b]">
+              Practice desk
+            </p>
+            <h1 className="student-display mt-2 text-4xl font-semibold tracking-[-0.02em] md:text-5xl">
+              Namaste, {name.split(" ")[0]}
+            </h1>
+            <p className="mt-2 max-w-xl text-sm text-[#5c534b]">
+              Join class when the window opens, track attendance, practice lessons, and request leave.
+            </p>
+          </div>
+          <Link href="/portal/student/leave" className="student-btn-secondary h-10 px-3.5 text-sm">
+            Request leave
           </Link>
-          <Link
-            href="/portal/student/preferences"
-            className="text-sm font-medium text-primary hover:underline"
-          >
-            Preferences
-          </Link>
-          <button onClick={logout} className="text-sm font-medium text-destructive hover:underline">
-            Logout
-          </button>
         </div>
-      </header>
+      </section>
 
-      <main className="max-w-5xl mx-auto p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div className="md:col-span-2 space-y-6">
-          <section className="bg-card rounded-xl p-6 border border-border shadow-sm">
-            <h2 className="text-xl font-heading font-semibold mb-4">Next Session</h2>
-            {sessionsLoading || nowMs === null ? (
-              <p className="text-muted-foreground">Loading next session...</p>
-            ) : nextSession ? (
-              <div className="p-4 bg-primary/10 rounded-lg border border-primary/20 flex flex-col sm:flex-row justify-between items-center gap-4">
-                <div>
-                  <h3 className="font-medium text-lg">{nextSession.batch_name}</h3>
-                  <p className="text-muted-foreground text-sm">
-                    {new Date(nextSession.starts_at).toLocaleString()}
-                  </p>
-                </div>
+      <section className="grid gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+        <div className="student-card p-5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold uppercase tracking-[0.1em] text-[#5c534b]">
+              Next session
+            </h2>
+            <Link href="/portal/student/attendance" className="text-xs font-semibold text-[#9c2a2a] hover:underline">
+              Attendance
+            </Link>
+          </div>
+          {sessionsLoading || nowMs === null ? (
+            <p className="mt-4 text-sm text-[#5c534b]">Loading next session…</p>
+          ) : nextSession ? (
+            <div className="mt-4 rounded-xl border border-[#d0c4b0] bg-white p-4">
+              <p className="student-display text-2xl font-semibold">{nextSession.batch_name}</p>
+              <p className="mt-1 text-sm text-[#5c534b]">
+                {new Date(nextSession.starts_at).toLocaleString()} · {nextSession.mode}
+              </p>
+              <div className="mt-4 flex flex-wrap items-center gap-2">
                 <button
+                  type="button"
                   onClick={handleJoin}
                   disabled={!nextSession.is_open || isJoining}
-                  className="px-6 py-2 bg-primary text-primary-foreground rounded-full font-medium hover:bg-primary/90 disabled:opacity-50 transition-all shadow-md hover:shadow-lg"
+                  className="student-btn-primary h-10 px-4 text-sm"
                 >
-                  {isJoining ? "Joining..." : "Join Online Class"}
+                  {isJoining ? "Joining…" : "Join online class"}
                 </button>
+                {!nextSession.is_open ? (
+                  <p className="text-xs text-[#5c534b]">
+                    Join unlocks 10 minutes before class when a meeting link is set.
+                  </p>
+                ) : null}
               </div>
-            ) : (
-              <p className="text-muted-foreground">No upcoming sessions.</p>
-            )}
-            {joinError && <p className="text-destructive text-sm mt-3">{joinError}</p>}
-          </section>
-
-          <section className="bg-card rounded-xl p-6 border border-border shadow-sm">
-            <h2 className="text-xl font-heading font-semibold mb-4">Request Leave</h2>
-            <form onSubmit={handleLeaveSubmit} className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium mb-1" htmlFor="leave-from">
-                    From Date
-                  </label>
-                  <input
-                    id="leave-from"
-                    type="date"
-                    value={leaveFrom}
-                    onChange={(e) => setLeaveFrom(e.target.value)}
-                    required
-                    className="w-full rounded-md border border-input bg-background px-3 py-2"
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-medium mb-1" htmlFor="leave-to">
-                    To Date
-                  </label>
-                  <input
-                    id="leave-to"
-                    type="date"
-                    value={leaveTo}
-                    onChange={(e) => setLeaveTo(e.target.value)}
-                    required
-                    className="w-full rounded-md border border-input bg-background px-3 py-2"
-                  />
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium mb-1" htmlFor="leave-reason">
-                  Reason
-                </label>
-                <textarea
-                  id="leave-reason"
-                  value={leaveReason}
-                  onChange={(e) => setLeaveReason(e.target.value)}
-                  required
-                  className="w-full rounded-md border border-input bg-background px-3 py-2"
-                  rows={3}
-                />
-              </div>
-              <button
-                type="submit"
-                className="px-4 py-2 bg-secondary text-secondary-foreground rounded-md font-medium hover:bg-secondary/80 transition-colors"
-              >
-                Submit Request
-              </button>
-            </form>
-          </section>
+              {joinError ? <p className="mt-3 text-sm text-[#9c2a2a]">{joinError}</p> : null}
+            </div>
+          ) : (
+            <p className="mt-4 text-sm text-[#5c534b]">No upcoming sessions.</p>
+          )}
         </div>
 
-        <div className="space-y-6">
-          <section className="bg-card rounded-xl p-6 border border-border shadow-sm">
-            <h2 className="text-xl font-heading font-semibold mb-4">Attendance</h2>
-            {summaryLoading ? (
-              <div className="animate-pulse flex space-x-4">
-                <div className="flex-1 space-y-4 py-1">
-                  <div className="h-4 bg-muted rounded w-3/4" />
-                  <div className="space-y-2">
-                    <div className="h-4 bg-muted rounded" />
-                    <div className="h-4 bg-muted rounded w-5/6" />
+        <div className="student-card p-5">
+          <h2 className="text-sm font-semibold uppercase tracking-[0.1em] text-[#5c534b]">
+            Attendance
+          </h2>
+          {summaryLoading ? (
+            <p className="mt-4 text-sm text-[#5c534b]">Loading…</p>
+          ) : summary ? (
+            <>
+              <p className="mt-3 text-4xl font-semibold tabular-nums text-[#9c2a2a]">
+                {summary.percentage == null ? "—" : `${summary.percentage}%`}
+              </p>
+              <p className="mt-1 text-xs text-[#5c534b]">Overall</p>
+              <div className="mt-4 grid grid-cols-2 gap-2 text-sm">
+                {[
+                  ["Present", summary.present],
+                  ["Late", summary.late],
+                  ["Absent", summary.absent],
+                  ["Excused", summary.excused],
+                ].map(([label, value]) => (
+                  <div key={String(label)} className="rounded-lg border border-[#d0c4b0] bg-white px-3 py-2">
+                    <p className="text-[11px] uppercase tracking-wide text-[#5c534b]">{label}</p>
+                    <p className="font-semibold tabular-nums">{value ?? 0}</p>
                   </div>
-                </div>
+                ))}
               </div>
-            ) : summary ? (
-              <div className="space-y-4">
-                <div className="text-center p-6 bg-accent rounded-lg border border-accent-foreground/10">
-                  <span className="text-4xl font-bold text-primary">{summary.percentage}%</span>
-                  <p className="text-sm text-muted-foreground mt-1">Overall Attendance</p>
-                </div>
-                <div className="grid grid-cols-2 gap-2 text-sm">
-                  <div className="p-3 bg-background rounded border border-border flex justify-between">
-                    <span className="text-muted-foreground">Present</span>
-                    <span className="font-medium text-green-500">{summary.present}</span>
-                  </div>
-                  <div className="p-3 bg-background rounded border border-border flex justify-between">
-                    <span className="text-muted-foreground">Late</span>
-                    <span className="font-medium text-yellow-500">{summary.late}</span>
-                  </div>
-                  <div className="p-3 bg-background rounded border border-border flex justify-between">
-                    <span className="text-muted-foreground">Absent</span>
-                    <span className="font-medium text-destructive">{summary.absent}</span>
-                  </div>
-                  <div className="p-3 bg-background rounded border border-border flex justify-between">
-                    <span className="text-muted-foreground">Excused</span>
-                    <span className="font-medium text-blue-500">{summary.excused}</span>
-                  </div>
-                </div>
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">No data available.</p>
-            )}
-          </section>
+            </>
+          ) : (
+            <p className="mt-4 text-sm text-[#5c534b]">No attendance data yet.</p>
+          )}
         </div>
-      </main>
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.1em] text-[#5c534b]">
+          Quick actions
+        </h2>
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            { href: "/portal/student/lessons", label: "Lessons", hint: "Practice content", icon: BookOpen },
+            { href: "/portal/student/quizzes", label: "Quizzes", hint: "Take assessments", icon: ClipboardList },
+            { href: "/portal/student/leave", label: "Leave", hint: "Request time off", icon: MessageSquareHeart },
+            { href: "/portal/student/dues", label: "Dues", hint: "Fee balance", icon: Wallet },
+            { href: "/portal/student/attendance", label: "Attendance", hint: "Full summary", icon: ClipboardCheck },
+          ].map((q) => (
+            <Link key={q.href} href={q.href} className="student-card p-4 transition-colors">
+              <span className="grid h-8 w-8 place-items-center rounded-md bg-[#1c2834] text-white">
+                <q.icon size={15} />
+              </span>
+              <span className="mt-3 flex items-center gap-1 text-sm font-semibold">
+                {q.label} <ArrowRight size={12} className="text-[#9c2a2a]" />
+              </span>
+              <span className="mt-0.5 block text-xs text-[#5c534b]">{q.hint}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
